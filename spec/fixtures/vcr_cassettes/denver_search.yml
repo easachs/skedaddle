@@ -712,7 +712,7 @@ http_interactions:
   recorded_at: Sun, 05 Jan 2025 21:05:28 GMT
 - request:
     method: get
-    uri: http://api.openweathermap.org/data/2.5/forecast?appid=<WEATHER_API_KEY>&lat=39.7392358&lon=-104.990251&units=imperial
+    uri: https://api.openweathermap.org/data/2.5/forecast?appid=<WEATHER_API_KEY>&lat=39.7392358&lon=-104.990251&units=imperial
     body:
       encoding: US-ASCII
       string: ''
@@ -1653,7 +1653,7 @@ http_interactions:
   recorded_at: Sun, 05 Jan 2025 21:05:36 GMT
 - request:
     method: get
-    uri: http://api.openweathermap.org/data/2.5/forecast?appid=<WEATHER_API_KEY>&lat=39.7392358&lon=-104.990251&units=imperial
+    uri: https://api.openweathermap.org/data/2.5/forecast?appid=<WEATHER_API_KEY>&lat=39.7392358&lon=-104.990251&units=imperial
     body:
       encoding: US-ASCII
       string: ''
@@ -2018,7 +2018,7 @@ http_interactions:
   recorded_at: Sun, 05 Jan 2025 21:05:44 GMT
 - request:
     method: get
-    uri: http://api.openweathermap.org/data/2.5/forecast?appid=<WEATHER_API_KEY>&lat=39.7392358&lon=-104.990251&units=imperial
+    uri: https://api.openweathermap.org/data/2.5/forecast?appid=<WEATHER_API_KEY>&lat=39.7392358&lon=-104.990251&units=imperial
     body:
       encoding: US-ASCII
       string: ''

@@ -31,23 +31,23 @@ class ItinerariesController < ApplicationController
   end
 
   def create
-    if current_user&.credit_left?
-      current_user.spend_credit!
-      itinerary = Itinerary.create_for_user!(current_user, @geocode, @items)
-      clear_session
-      redirect_to itinerary_path(itinerary)
-    else
-      redirect_with_message(message: 'no_credit', path: new_itinerary_path(prompt: true))
-    end
+    itinerary = Itinerary.create_for_user!(current_user, @geocode, @items)
+    return redirect_with_message(message: 'no_credit', path: new_itinerary_path(prompt: true)) unless itinerary
+
+    clear_session
+    flash[:warning] = t('flash.messages.info_unavailable') unless itinerary.info
+    redirect_to itinerary_path(itinerary)
   end
 
   def update
-    if current_user.credit_left?
-      @itinerary.fresh_plan!
-      redirect_to itinerary_path(@itinerary, tab: 'plan')
-    else
-      redirect_with_message(message: 'no_credit', path: itinerary_path(@itinerary))
-    end
+    return redirect_with_message(message: 'not_found', path: itineraries_path) unless @itinerary
+    return redirect_with_message(message: 'no_access', path: itineraries_path) if @itinerary.user_id != current_user.id
+
+    plan_path = itinerary_path(@itinerary, tab: 'plan')
+    return redirect_with_message(message: 'no_credit', path: itinerary_path(@itinerary)) unless current_user.credit_left?
+
+    flash[:warning] = t('flash.messages.plan_unavailable') unless @itinerary.fresh_plan!
+    redirect_to plan_path
   end
 
   def destroy
