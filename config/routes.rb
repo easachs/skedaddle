@@ -6,7 +6,8 @@ Rails.application.routes.draw do
   get 'test', to: 'test#test'
 
   # users
-  devise_for :users, controllers: {
+  oauth_routes = Rails.configuration.x.local_restoration ? [:omniauth_callbacks] : []
+  devise_for :users, skip: oauth_routes, controllers: {
     omniauth_callbacks: 'users/omniauth_callbacks'
   }
 
@@ -23,10 +24,12 @@ Rails.application.routes.draw do
   end
 
   # stripe
-  post 'checkout', to: 'stripe#checkout'
-  post 'cancel', to: 'stripe#cancel'
-  post 'resub', to: 'stripe#resub'
-  post 'webhooks', to: 'webhooks#receive'
+  constraints ->(_request) { !Rails.configuration.x.local_restoration } do
+    post 'checkout', to: 'stripe#checkout'
+    post 'cancel', to: 'stripe#cancel'
+    post 'resub', to: 'stripe#resub'
+    post 'webhooks', to: 'webhooks#receive'
+  end
 
   # posts
   resources :posts, only: %i[index show] do

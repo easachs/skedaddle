@@ -1,6 +1,10 @@
 development:
+<% if ENV['SKEDADDLE_LOCAL'] == '1' %>
+  adapter: async
+<% else %>
   adapter: redis
   url: redis://localhost:6379/1
+<% end %>
 
 test:
   adapter: test

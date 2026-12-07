@@ -1,6 +1,8 @@
 <% key = ENV['GOOGLE_MAPS_KEY'] %>
-<%= tag.script(nil, src: "https://maps.googleapis.com/maps/api/js?key=#{key}&v=weekly&callback=initMap",
-               defer: true, data: { turbo: false }) %>
+<% unless Rails.configuration.x.local_restoration %>
+  <%= tag.script(nil, src: "https://maps.googleapis.com/maps/api/js?key=#{key}&v=weekly&callback=initMap",
+                 defer: true, data: { turbo: false }) %>
+<% end %>
 
 <%= tag.div class: 'flex justify-center items-center w-full h-[65vh] sm:h-[75vh] p-2 sm:pt-4' do %>
   <%= tag.div id: 'map', data: { controller: 'map',

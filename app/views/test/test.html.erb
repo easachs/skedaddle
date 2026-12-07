@@ -33,16 +33,20 @@
       <%= link_to 'Sign In', new_user_session_path, class: 'btn white-btn big-btn', data: { turbo: false } %>
       <%= link_to 'Register', new_user_registration_path, class: 'btn white-btn big-btn', data: { turbo: false } %>
 
-      <%= button_to user_google_oauth2_omniauth_authorize_path,
-                    form: { class: 'inline-block' },
-                    data: { turbo: false },
-                    class: 'btn white-btn big-btn' do %>
-        <%= image_tag 'google.svg', alt: 'Google', class: 'h-3 w-3 sm:h-5 sm:w-5' %>
-        <span>Sign In</span>
+      <% unless Rails.configuration.x.local_restoration %>
+        <%= button_to user_google_oauth2_omniauth_authorize_path,
+                      form: { class: 'inline-block' },
+                      data: { turbo: false },
+                      class: 'btn white-btn big-btn' do %>
+          <%= image_tag 'google.svg', alt: 'Google', class: 'h-3 w-3 sm:h-5 sm:w-5' %>
+          <span>Sign In</span>
+        <% end %>
       <% end %>
     <% end %>
 
-    <%= tag.p 'Sign up with your email or Google account to begin planning your next adventure.' %>
+    <% unless Rails.configuration.x.local_restoration %>
+      <%= tag.p 'Sign up with your email or Google account to begin planning your next adventure.' %>
+    <% end %>
   <% end %>
 <% end %>
 

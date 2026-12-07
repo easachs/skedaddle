@@ -21,7 +21,9 @@ module Core
     def search      = @geocode&.dig(:search) || itinerary.search
     def city        = @geocode&.dig(:city) || itinerary.city
 
-    def weather     = WeatherFacade.forecast(coordinates)
+    def weather
+      WeatherFacade.forecast(coordinates) unless Rails.configuration.x.local_restoration
+    end
     def airports    = items&.dig(:airports)
     def hospitals   = items&.dig(:hospitals)
     def parks       = items&.dig(:parks)

@@ -1,0 +1,61 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+root=$(pwd -P)
+state="$root/tmp/local-restoration"
+pg_bin=${SKEDADDLE_PG_BIN:-/usr/local/opt/postgresql@14/bin}
+pg_data="$state/postgres"
+pg_socket="$state/socket"
+pg_port=55432
+
+clean_env() {
+  /usr/bin/env -i HOME="$HOME" PATH="$PATH" LANG=en_US.UTF-8 "$@"
+}
+
+start_db() {
+  umask 077
+  mkdir -p "$pg_socket"
+
+  if [ ! -s "$pg_data/PG_VERSION" ]; then
+    clean_env "$pg_bin/initdb" -D "$pg_data" --locale=C --encoding=UTF8 --auth-local=trust --auth-host=reject
+  fi
+
+  if ! clean_env "$pg_bin/pg_ctl" -D "$pg_data" status >/dev/null 2>&1; then
+    clean_env "$pg_bin/pg_ctl" -D "$pg_data" -l "$state/postgres.log" \
+      -o "-k '$pg_socket' -p $pg_port -c listen_addresses=''" -w start
+  fi
+}
+
+rails_env() {
+  environment=$1
+  shift
+  exec /usr/bin/env -i HOME="$HOME" PATH="$PATH" LANG=en_US.UTF-8 \
+    SKEDADDLE_LOCAL=1 SKEDADDLE_LOCAL_SOCKET="$pg_socket" RAILS_ENV="$environment" BUNDLE_FROZEN=true \
+    /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network-outbound (remote ip))' "$@"
+}
+
+case "${1:-}" in
+  setup)
+    start_db
+    (rails_env development bin/rails db:prepare)
+    (rails_env test bin/rails db:prepare)
+    rails_env development bin/rails tailwindcss:build
+    ;;
+  server)
+    start_db
+    rails_env development bin/rails server -b 127.0.0.1 -p 3000 -P "$state/rails.pid"
+    ;;
+  spec)
+    shift
+    start_db
+    rails_env test bundle exec rspec "$@"
+    ;;
+  stop-db)
+    clean_env "$pg_bin/pg_ctl" -D "$pg_data" -m fast -w stop
+    ;;
+  *)
+    echo 'Usage: bin/local {setup|server|spec [RSpec arguments]|stop-db}' >&2
+    exit 64
+    ;;
+esac

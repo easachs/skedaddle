@@ -9,12 +9,14 @@
   <%= javascript_importmap_tags %>
   <%= favicon_link_tag 'icon.png', rel: 'icon', type: 'image/png' %>
 
-  <script async src='https://www.googletagmanager.com/gtag/js?id=G-9P6HMG7EM9'></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+  <% unless Rails.configuration.x.local_restoration %>
+    <script async src='https://www.googletagmanager.com/gtag/js?id=G-9P6HMG7EM9'></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
 
-    gtag('config', 'G-9P6HMG7EM9');
-  </script>
+      gtag('config', 'G-9P6HMG7EM9');
+    </script>
+  <% end %>
 </head>

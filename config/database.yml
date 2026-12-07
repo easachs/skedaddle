@@ -8,7 +8,13 @@ default: &default
 
 development:
   <<: *default
+<% if ENV['SKEDADDLE_LOCAL'] == '1' %>
+  database: skedaddle_local_development
+  host: <%= ENV.fetch('SKEDADDLE_LOCAL_SOCKET').to_json %>
+  port: 55432
+<% else %>
   database: skedaddle_development
+<% end %>
   #username: skedaddle
   #password:
   #host: localhost
@@ -18,7 +24,13 @@ development:
 
 test:
   <<: *default
+<% if ENV['SKEDADDLE_LOCAL'] == '1' %>
+  database: skedaddle_local_test
+  host: <%= ENV.fetch('SKEDADDLE_LOCAL_SOCKET').to_json %>
+  port: 55432
+<% else %>
   database: skedaddle_test
+<% end %>
 
 production:
   <<: *default

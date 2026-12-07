@@ -1,5 +1,18 @@
 # frozen_string_literal: true
 
+if Rails.configuration.x.local_restoration
+  Rails.application.config.content_security_policy do |policy|
+    policy.default_src :self
+    policy.script_src :self, :unsafe_inline
+    policy.style_src :self, :unsafe_inline
+    policy.img_src :self, :data
+    policy.font_src :self, :data
+    policy.object_src :none
+    policy.base_uri :self
+    policy.form_action :self
+  end
+end
+
 # Be sure to restart your server when you modify this file.
 
 # Define an application-wide content security policy.
