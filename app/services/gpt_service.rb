@@ -11,28 +11,42 @@ class GptService
     def format_response(role, input)
       return if input.blank?
 
-      response = JSON.parse(fetch_gpt(role, input).body, symbolize_names: true)
-      parsed_response = response&.dig(:choices, 0, :message, :content)
-      formatted(parsed_response) if parsed_response
+      response = fetch_gpt(role, input)
+      unless response.success?
+        Rails.logger.warn("OpenAI Chat Completions failed (HTTP #{response.status})")
+        return
+      end
+
+      payload = JSON.parse(response.body, symbolize_names: true)
+      choice = payload.dig(:choices, 0) if payload.is_a?(Hash)
+      content = choice.dig(:message, :content) if choice.is_a?(Hash) && choice[:finish_reason] == 'stop'
+      return formatted(content) if content.is_a?(String) && content.present?
+
+      Rails.logger.warn('OpenAI Chat Completions returned no usable output')
+      nil
+    rescue Faraday::Error, JSON::ParserError, TypeError => e
+      Rails.logger.warn("OpenAI Chat Completions failed (#{e.class})")
+      nil
     end
 
     def fetch_gpt(role, prompt)
       conn.post('v1/chat/completions') do |route|
-        route.body = { model: 'gpt-3.5-turbo',
+        route.body = { model: 'gpt-6-luna',
                        messages: [{ role: 'system', content: role },
                                   { role: 'user', content: prompt }],
-                       temperature: 0.5 }.to_json
+                       reasoning_effort: 'none',
+                       max_completion_tokens: 4_096 }.to_json
       end
     end
 
     def formatted(response)
-      renderer = Redcarpet::Render::HTML.new(filter_html: true, hard_wrap: true)
+      renderer = Redcarpet::Render::HTML.new(filter_html: true, hard_wrap: true, safe_links_only: true)
       markdown = Redcarpet::Markdown.new(renderer)
       markdown.render(response)
     end
 
     def conn
-      Faraday.new(url: 'https://api.openai.com') do |route|
+      Faraday.new(url: 'https://api.openai.com', request: { open_timeout: 5, timeout: 30 }) do |route|
         route.headers['Authorization'] = "Bearer #{ENV.fetch('OPENAI_KEY', nil)}"
         route.headers['Content-Type']  = 'application/json'
       end

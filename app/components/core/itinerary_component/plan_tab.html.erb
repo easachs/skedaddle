@@ -1,7 +1,7 @@
 <%= tag.div class: 'mt-4 sm:mt-0 h-[65vh] sm:h-[75vh] overflow-y-auto p-2 sm:pt-4' do %>
   <% if itinerary.plan %>
     <%= tag.div class: 'contentbox gpt p-4 mb-4' do %>
-      <%= itinerary.plan.response.html_safe %>
+      <%= sanitize(itinerary.plan.response) %>
     <% end %>
   <% else %>
     <%= tag.div class: 'p-4 text-center mb-4' do %>

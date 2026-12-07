@@ -24,7 +24,7 @@ class WeatherService
     end
 
     def conn
-      Faraday.new(url: 'http://api.openweathermap.org/data/2.5') do |route|
+      Faraday.new(url: 'https://api.openweathermap.org/data/2.5') do |route|
         route.params[:appid] = ENV.fetch('WEATHER_API_KEY', nil)
       end
     end

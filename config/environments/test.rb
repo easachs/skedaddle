@@ -16,6 +16,9 @@ Rails.application.configure do
   config.action_controller.perform_caching = false
   config.cache_store = :null_store
 
+  # Tailwind emits modern CSS that the SassC compressor cannot parse.
+  config.assets.css_compressor = nil
+
   config.action_dispatch.show_exceptions = false
 
   config.action_controller.allow_forgery_protection = false

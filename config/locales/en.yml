@@ -3,10 +3,12 @@ en:
     messages:
       cancel_error: 'Error canceling.'
       canceled: 'Subscription canceled.'
+      info_unavailable: 'Itinerary saved. The destination summary could not be generated. No credit was used.'
       no_access: "This isn't yours."
       no_credit: 'No credit.'
       no_results: 'No results.'
       not_found: 'Not found.'
+      plan_unavailable: 'The trip plan could not be generated. No credit was used.'
       resub_error: 'Error resuming.'
       resubbed: 'Subscription resumed.'
       send_failed: 'Send failed.'

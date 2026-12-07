@@ -59,10 +59,23 @@ class Itinerary < ApplicationRecord
 
   # create
   def self.create_for_user!(user, geocode, items)
-    itinerary = user.itineraries.create!(geocode)
-    itinerary.populate(items) if itinerary.persisted?
-    itinerary.summaries.create!(response: GptService.info(itinerary.city), kind: 'info')
-    itinerary
+    return unless user.credit_left?
+
+    itinerary = user.itineraries.build(geocode)
+    itinerary.validate!
+    response = GptService.info(itinerary.city)
+
+    user.with_lock do
+      next unless user.credit_left?
+
+      itinerary.save!
+      itinerary.populate(items)
+      if response.present?
+        itinerary.summaries.create!(response:, kind: 'info')
+        user.spend_credit!
+      end
+      itinerary
+    end
   end
 
   def populate(items)
@@ -100,8 +113,16 @@ class Itinerary < ApplicationRecord
   def fresh_plan!
     return unless user.credit_left?
 
-    user.spend_credit!
-    plan&.destroy
-    summaries.create!(response: GptService.plan(decorate), kind: 'plan')
+    response = GptService.plan(decorate)
+    return if response.blank?
+
+    user.with_lock do
+      next unless user.credit_left?
+
+      summary = summaries.find_or_initialize_by(kind: 'plan')
+      summary.update!(response:)
+      user.spend_credit!
+      summary
+    end
   end
 end
