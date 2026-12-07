@@ -1,8 +1,21 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
+require 'webmock/rspec'
 
 RSpec.describe ParkService do
+  it 'sends the RapidAPI host header' do
+    host = 'trailapi-trailapi.p.rapidapi.com'
+    request = stub_request(:get, "https://#{host}/activity/")
+              .with(query: { lat: '39.74', lon: '-104.99', limit: '5', radius: '100' },
+                    headers: { 'X-RapidAPI-Host' => host })
+              .to_return(status: 200, body: '{}')
+
+    described_class.near({ lat: 39.74, lon: -104.99 })
+
+    expect(request).to have_been_requested.once
+  end
+
   describe 'gets parks', vcr: 'denver_search' do
     let(:response) { described_class.near({ lat: 39.7392358, lon: -104.990251 }) }
 
