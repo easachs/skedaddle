@@ -23,3 +23,18 @@
 - Discuss substantial architectural changes before implementing them.
 - Request approval before destructive operations, substantial system changes or major architectural decisions.
 - At task completion, report changes, tests, limitations, commits and recommended next steps.
+
+## Local development
+
+- Treat the local development environment as an ordinary
+  developer workstation, not a production environment.
+- Routine local database reads and writes, migrations,
+  test execution, and service startup are authorized.
+- Prefer straightforward commands over elaborate
+  temporary infrastructure or auditing scripts.
+- Do not introduce additional isolation mechanisms
+  unless explicitly requested or genuinely necessary.
+- Avoid spending disproportionate effort on operational
+  safeguards for routine development tasks.
+- Request authorization before destructive operations,
+  production access, or potentially billable API calls.
