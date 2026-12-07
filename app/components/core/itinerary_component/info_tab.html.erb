@@ -1,7 +1,7 @@
 <% if itinerary.info.present? %>
   <%= tag.div class: 'mt-4 sm:mt-0 h-[65vh] sm:h-[75vh] overflow-y-auto p-2 sm:pt-4' do %>
     <%= tag.div class: 'contentbox gpt p-4' do %>
-      <%= itinerary.info.response.html_safe %>
+      <%= sanitize(itinerary.info.response) %>
     <% end %>
   <% end %>
 <% end %>

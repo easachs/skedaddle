@@ -40,7 +40,7 @@ class GptService
     end
 
     def formatted(response)
-      renderer = Redcarpet::Render::HTML.new(filter_html: true, hard_wrap: true)
+      renderer = Redcarpet::Render::HTML.new(filter_html: true, hard_wrap: true, safe_links_only: true)
       markdown = Redcarpet::Markdown.new(renderer)
       markdown.render(response)
     end

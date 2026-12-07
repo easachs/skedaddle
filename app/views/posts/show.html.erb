@@ -5,7 +5,7 @@
   <%= tag.div class: 'mt-4 sm:mt-0 h-[65vh] sm:h-[32rem] overflow-y-auto' do %>
     <%= render Core::DropdownComponent.new(title: 'post', box_class: 'p-4') do %>
       <%= tag.div class: 'contentbox gpt p-4' do %>
-        <%= @post.content.html_safe %>
+        <%= sanitize(@post.content) %>
       <% end %>
     <% end %>
 

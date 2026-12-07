@@ -29,6 +29,24 @@ RSpec.describe GptService do
     expect(a_request(:post, endpoint)).not_to have_been_made
   end
 
+  it 'filters raw HTML and unsafe links while rendering Markdown' do
+    markdown = <<~MARKDOWN
+      ### Denver
+
+      [Visitor guide](https://example.com/guide) and [unsafe link](javascript:void%280%29).
+
+      <script>/* test */</script>
+    MARKDOWN
+    stub_request(:post, endpoint).to_return(
+      status: 200, body: { choices: [completion.merge(message: { content: markdown })] }.to_json
+    )
+
+    content = Nokogiri::HTML.fragment(described_class.info('Denver'))
+    expect(content.at_css('h3').text).to eq('Denver')
+    expect(content.css('a').map { |link| link['href'] }).to eq(['https://example.com/guide'])
+    expect(content.css('script')).to be_empty
+  end
+
   it 'handles provider errors without logging the response body' do
     stub_request(:post, endpoint).to_return(status: 401, body: 'provider error with sensitive details')
     allow(Rails.logger).to receive(:warn)
