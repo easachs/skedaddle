@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 class ItinerariesController < ApplicationController
-  before_action :require_live_providers, only: %i[prepare new create update]
   before_action :authenticate_user!, except: %i[prepare new]
   before_action :prepare_geocode, :prepare_items, only: %i[new create]
   before_action :find_itinerary, only: %i[show update destroy]
@@ -57,12 +56,6 @@ class ItinerariesController < ApplicationController
   end
 
   private
-
-  def require_live_providers
-    return unless Rails.configuration.x.local_restoration
-
-    render plain: 'Trip search and generation are unavailable in local restoration mode.', status: :service_unavailable
-  end
 
   def initialize_session
     %i[search activities restaurants start end].each { |key| session[key] = params[key] }

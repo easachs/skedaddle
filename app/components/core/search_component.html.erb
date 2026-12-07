@@ -1,8 +1,6 @@
 <% key = ENV.fetch('GOOGLE_MAPS_KEY', nil) %>
-<% unless Rails.configuration.x.local_restoration %>
-  <%= tag.script(nil, src: "https://maps.googleapis.com/maps/api/js?key=#{key}&libraries=places&callback=initAutocomplete",
-                 defer: true, data: { turbo: false }) %>
-<% end %>
+<%= tag.script(nil, src: "https://maps.googleapis.com/maps/api/js?key=#{key}&libraries=places&callback=initAutocomplete",
+               defer: true, data: { turbo: false }) %>
 
 <%= tag.div class: 'overflow-y-auto p-4' do %>
   <%= form_with url: prepare_itineraries_path, data: { controller: 'search' } do |form| %>

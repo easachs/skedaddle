@@ -34,7 +34,7 @@ gem 'view_component'
 
 group :development, :test do
   gem 'capybara'
-  gem 'dotenv-rails', require: false
+  gem 'dotenv-rails'
   gem 'faker'
   gem 'pry'
 end
