@@ -1,5 +1,24 @@
 # frozen_string_literal: true
 
+# == Schema Information
+#
+# Table name: packing_items
+#
+#  id           :bigint           not null, primary key
+#  content      :string           not null
+#  packed       :boolean          default(FALSE), not null
+#  created_at   :datetime         not null
+#  updated_at   :datetime         not null
+#  itinerary_id :bigint           not null
+#
+# Indexes
+#
+#  index_packing_items_on_itinerary_id  (itinerary_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (itinerary_id => itineraries.id)
+#
 class PackingItem < ApplicationRecord
   BASICS = ['ID or passport', 'Phone charger', 'Toiletries', 'Medication', 'Reusable water bottle'].freeze
   # Extras worth bringing, by the kinds of places on the trip

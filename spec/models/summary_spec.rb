@@ -7,7 +7,7 @@
 #  id           :bigint           not null, primary key
 #  kind         :integer          default("plan"), not null
 #  response     :text
-#  status       :integer          default(0), not null
+#  status       :integer          default("ready"), not null
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
 #  itinerary_id :bigint           not null
