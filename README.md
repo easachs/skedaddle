@@ -1,24 +1,68 @@
 # Skedaddle
 
-## What is **Skedaddle**?
-  * **Skedaddle** is a **Rails** travel app that creates a custom itinerary for a given location. It is the continued solo exploration of a group project.
+*Explore more, plan less.*
 
-  * This iteration of **Skedaddle** combines the Mod 3 group project's front and back end service-oriented architecture into a Rails 7 monolith using PostgreSQL, TailwindCSS, and Hotwire.
+**Skedaddle** is a **Rails** travel app. Tell it where you're headed and what you're into, and it finds places to go, puts them on a map, and drafts a day-by-day plan you can rearrange, share and take with you.
 
-  * It consumes API endpoints from **Google** (geocoding, airports and hospitals), **Yelp** (activities and restaurants), **TrailAPI** (trails and parks), **OpenWeather** (forecast), and **OpenAI** (itinerary info and plan).
+It started as a Mod 3 group project with separate front and back ends, and grew into one Rails monolith with PostgreSQL, Tailwind and Hotwire.
 
-  * [Google OAuth 2](https://developers.google.com/identity/protocols/oauth2) is used to authenticate and authorize users.
+![Home](docs/home.jpg)
 
-## Home
-  ![home](https://github.com/easachs/skedaddle/assets/100792434/9fbdeac2-caab-4e25-bd91-c7606804096e)
+![A trip](docs/trip.jpg)
 
-## Search
+## What it does
+* **Search** any city, park or region by interest, budget and distance. Each kind of place loads on its own, so one slow API never holds up the rest.
+* **Plan** by day. Drag stops around, add saved places or anything else you type, and give them times and notes. The AI can draft the days for you, and redrafting never touches what you changed.
+* **Places**, a **guide** to the destination with weather, airports and hospitals, and a **packing list** that suggests things based on the trip.
+* **Share** a link to a read-only plan. Friends can copy the trip, or join and edit it with you if you let them. Changes show up for everyone as they happen.
+* **Calendar export**, a print layout, and a map with pins colored by day.
+* **Discover** posts about cities, with comments. Admins manage them at `/admin`.
+* **Credits**: each guide or plan the AI writes uses one, and only if it works out. More credits and subscriptions go through Stripe.
 
-  ![search](https://github.com/easachs/skedaddle/assets/100792434/97d00dff-1618-4c35-8a38-ffb9f878e1fe)
+## Setup
+You need Ruby 3.2.2 and PostgreSQL. Redis is only used in production.
 
-## Itinerary
+    $ bundle install
+    $ bin/rails db:prepare
+    $ bin/dev
 
-  ![barna](https://github.com/easachs/skedaddle/assets/100792434/e4042da8-26cb-4de9-b621-edd232ee559d)
+Then visit localhost:3000. `bin/rails db:seed` adds a demo account with a trip to Denver (see `db/seeds.rb` for how to sign in).
+
+### Environment variables
+Put these in `.env`. The app runs without them, but whatever needs a missing key comes back empty.
+
+| Variable | For |
+| - | - |
+| `GOOGLE_MAPS_KEY` | Geocoding, airports and hospitals, on the server |
+| `GOOGLE_MAPS_BROWSER_KEY` | Maps and autocomplete, in the browser. Falls back to `GOOGLE_MAPS_KEY`, but browser keys are public, so use a separate one restricted to your domain |
+| `YELP_API_KEY` | Activities and restaurants |
+| `RAPID_API_KEY` | Trails, from TrailAPI |
+| `WEATHER_API_KEY` | Forecasts, from OpenWeather |
+| `OPENAI_KEY` | Guides, plans and Discover posts |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Signing in with Google |
+| `DEVISE_SECRET_KEY`, `DEVISE_PEPPER` | Passwords and sessions |
+| `STRIPE_SECRET_KEY`, `STRIPE_CREDITS_ID`, `STRIPE_SUBSCRIPTION_ID` | Checkout, and the two price ids |
+| `STRIPE_SIGNING_SECRET` | Checking that webhooks come from Stripe. Without it they are all rejected |
+| `SENDGRID_API_KEY`, `MAILER_FROM_ADDRESS` | Email |
+| `SENTRY_DSN`, `REDIS_URL` | Error reports and live updates, in production |
+
+## Checks
+
+    $ bundle exec rspec
+    $ bundle exec rubocop
+    $ bundle exec erb_lint --lint-all
+    $ bundle exec brakeman
+
+Specs never call a real API. Responses are recorded in `spec/fixtures/vcr_cassettes` or stubbed.
+
+## How it fits together
+* **`TripSearch`** is the search form. It lives in the URL, so searches can be shared and nothing is kept in the session.
+* **`Itinerary`** is a trip. It has many **`Place`**s (anything an API found), **`Stop`**s (things planned for a day), **`PackingItem`**s and **`Summary`**s (what the AI wrote), plus **`Membership`**s for friends who can edit.
+* **`PlaceFinder`** picks the right service for each kind of place. `BusinessService` (Yelp), `ParkService` (TrailAPI), `PlaceService` (Google) all return unsaved `Place`s.
+* **`ApiClient`** is what every service inherits from: timeouts, caching, and `nil` instead of an exception when an API misbehaves.
+* **`TripPlanner`** turns an AI draft into stops. **`GptService`** talks to OpenAI.
+* **Jobs** do the slow work after a trip is saved. Whenever a trip changes, `broadcasts_refreshes` tells every open page to fetch itself again, and Turbo morphs in the difference.
+* A trip is one page. Tabs are links to the same URL with a different `?tab=`, forms redirect back to it, and the map stays put throughout. Sign-in, account and contact open in a dialog from anywhere, and are also normal pages.
 
 ## Pitch
   Skedaddle is a travel/exploration app that creates a custom travel itinerary for a given city, address or location. It will be a one stop shop of travel information with ecotourism, historical, outdoors, cultural themes, etc. Businesses could be recommended by various criteria such as budget, distance, rating, etc. Results can return recommendations for parks, hiking, restaurant, museum, etc, as well as cultural information such as literature, music and history.
@@ -29,205 +73,8 @@
 ## MVP
   A user will be able to register and login from the homepage. They will have a dashboard with a nav bar ("Skedaddle", “Itineraries”, and “Log Out”). On the dashboard a user can see their saved itineraries with links to their show pages and to delete them. On the search page a user can search by location and receive a generated itinerary with nearby businesses and parks/trails, which is added to that user’s itineraries.
 
-## Stretch
+## Stretch (done, apart from the books, movies and music)
   A user can edit an itinerary (selecting what they like, removing unwanted recommendations, adding new restaurants or parks/hikes) and invite other users to view and edit it. They can search for restaurants by budget, distance, and/or rating, or hikes and parks by activities or difficulty. The app could include top books, poetry, movies, music, historical information, and COL/pricing info. There could be more pictures and links on the itinerary.
 
-## Big Stretch
+## Big Stretch (done, apart from voting, hotels and flights)
   Users can share and vote on which itinerary to use. Maps are incorporated. Itineraries have other sections, such as events, museums, and breweries. A user can change the length of their trip (and so the length of their itinerary). Hotel and flight APIs could be incorporated, or links to AirBnB / booking / SkyScanner websites. ChatGPT itinerary generation could be incorporated.
-
-## Gemfile
-  | Main | | | |
-  | - | - | - | - |
-  | Ruby 3.2.2 | Rails 7.0.8 | PostgreSQL | View Components |
-  | TailwindCSS | Stimulus | Turbo | Devise |
-  | OmniAuth | Faraday | Kaminari | Draper |
-  | Packwerk | Sentry
-
-  | Dev | | | |
-  | - | - | - | - |
-  | Rubocop | ERB Lint | Better Errors | Letter Opener |
-  | Dotenv | Annotate | Brakeman | Pry
-
-  | Test | | | |
-  | - | - | - | - |
-  | RSpec | SimpleCov | Capybara | Shouldamatchers |
-  | Faker | Webmock | VCR | Factory Bot |
-  | Launchy | Orderly |
-
-## Files
-### Controllers
-* **Home**
-    * Welcome page controller that initiates login via **Google OAuth**
-    * Dashboard controller that creates *user dashboard* which provides search functionality
-
-* **Itineraries**
-    * Calls geocode API in order to retrieve data on places, parks and businesses by lat/lon
-    * Creates sessions to pass data from search to prepare to new to create
-    * Itinerary creation pipeline logic to find itinerary items via facades, then populate the itinerary by creating records of places, parks, and businesses
-
-* **Contact**
-    * Handles mailer for contact form
-
-* **Businesses/Parks**
-    * Delete select businesses and parks from a given itinerary
-
-* **Users/OmniAuth**
-    * Checks for *OmniAuth authentication* and creates a new session if authentication is successful
-
-* **Errors**
-    * Handles 404/500 errors
-
-* **Devise**
-    * Handle user registrations, sessions, updates, and lost passwords
-
-### Models
-* **User**
-    * User model with name, email and password that can find or create a user via OAuth authentication, Devise registerable, authenticable, rememberable, validatable, and omniauthable incorporated
-
-* **Itinerary**
-    * Itinerary model with many places, parks and businesses created from API calls
-    * Scopes businesses into activities and restaurants
-    * Scopes places into airports and hospitals
-
-* **Place/Park/Business**
-    * Used to populate the itinerary with hospitals, airports, parks, activities and restaurants
-
-* **Summary**
-    * Added to an itinerary when requested and the user has sufficient credits
-
-### Components
-* **Core**
-    * Carousel: formatting for pages with photo carousel and carousel logic
-    * Checkbox: creates checkbox sections using type, size, and data representing different Yelp API business searches
-    * Dashboard: layout for dashboard at top of page, logic for signed in/out
-    * Dropdown: sandwich button toggles display of a section of the search, itinerary, etc
-    * Itinerary: formatting for itinerary layout with sub-components, separates businesses by activities/restaurants, logic for saved itineraries
-    * Search: all the logic for the search form used to customize params for an itinerary
-
-* **Sub**
-    * Business: formatting for business information
-    * Category: groups businesses by category within itinerary
-    * Park: formatting for park information
-    * Place: formatting for airports and hospitals
-    * Weather: formatting for the itinerary forecast
-
-### Stimulus Controllers
-* **Address**
-    * Logic for connecting Google Places Autocomplete to itinerary search field
-
-* **Carousel**
-    * Controller for rotating photo carousel, changes every five seconds or upon clicking, persists across turbo
-
-* **Date**
-    * Changes earliest possible itinerary end date depending on start date
-
-* **Dropdown**
-    * Handles hiding and displaying dashboard dropdown element
-
-* **Error**
-    * Errors disappear from dashboard display after three seconds
-
-* **Slider**
-    * Handles showing and changing value for radius range search field
-
-* **Tabs**
-    * Changes between INFO and GPT tabs on itinerary show (itinerary component)
-
-### Spec
-* **Features**
-    * Dashboard and itinerary index, new and show user story testing
-
-* **Models**
-    * Test model validations and methods
-
-* **Services/Facades/Poros**
-    * Test API calls and responses
-
-* **Fixtures**
-    * Contains *vcr_cassettes* with mocked data used in tests
-
-## Routes
-  | Routes | | |
-  | - | - | - |
-  | get | / | home#home |
-  | get | /contact | home#contact |
-  | post | /contact | contact#create |
-  | get | /received | home#received |
-  | get | /itineraries | itineraries#index |
-  | post | itineraries/prepare | itineraries#prepare |
-  | get | /itineraries/new | itineraries#new |
-  | post | /itineraries | itineraries#create |
-  | get | /itineraries/:id | itineraries#show |
-  | delete | /itineraries/:id | itineraries#destroy |
-  | delete | /parks/:id | parks#destroy |
-  | delete | /businesses/:id | businesses#destroy |
-  | get | /404 | errors#not_found |
-  | get | /422 | errors#unprocessable |
-  | get | /500 | errors#internal_server_error |
-
-  | Devise | (/users) | users/devise |
-  | - | - | - |
-  | get | /sign_in | devise/sessions#new |
-  | post | /sign_in | devise/sessions#create |
-  | delete | /sign_out | devise/sessions#destroy |
-  | get/post | /auth/google_oauth2 | omniauth_callbacks#passthru |
-  | get/post | /auth/google_oauth2/callback | omniauth_callbacks#google_oauth2 |
-  | get | /password/new | passwords#new |
-  | get | /password/edit | passwords#edit |
-  | put | /password | passwords#update |
-  | post | /password | passwords#create |
-  | get | /cancel | registrations#cancel |
-  | get | /sign_up | registrations#new |
-  | get | /edit | registrations#edit |
-  | put | */users* | registrations#update |
-  | delete | */users* | registrations#destroy |
-  | post | */users* | registrations#create |
-
-## Endpoints
-### [GOOGLE PLACES](https://developers.google.com/maps/documentation/places/web-service/nearby-search)
-* Example query:
-
- `POST https://places.googleapis.com/v1/places:searchNearby`
-
-* Authorization: X-Goog-Api-Key HEADER
-* JSON payload: includedTypes, maxResultCount, locationRestriction (latitude, longitude, radius)
-
-### [YELP BUSINESS](https://www.yelp.com/developers/documentation/v3/business_search)
-* Example query:
-
-  `GET https://api.yelp.com/v3/businesses/search?term=restaurants&location=Denver&sort_by=distance`
-
-* Authorization: bearer token
-* Params: term, location, latitude, longitude, radius, categories, limit, sort_by (rating/distance), price (1 = $, 2 = $$, etc)
-
-### [TRAILAPI](https://rapidapi.com/trailapi/api/trailapi/)
-* Example query:
-
-  `GET https://trailapi-trailapi.p.rapidapi.com/activity/?q-country_cont=&q-city_cont=Denver`
-
-* Authorization: X-RapidAPI-Key HEADER
-* Params: q-activities_activity_type_name_eq (search activities), lat, lon, limit, country_cont (search country), state_cont (search state), radius (from lat/lon), q-city_cont (city search)
-
-### [GOOGLE GEOCODING](https://developers.google.com/maps/documentation/geocoding/requests-geocoding)
-* Example query:
-
-  `GET http://maps.googleapis.com/geocode/json?address=Denver`
-
-* Authorization: key
-* Params: address
-
-  4. Run migrations:
-
-    $ rails db:{create,migrate}
-
-  5. Create a .env file and add ENV variables:
-    `RAPID_API_KEY`, `YELP_API_KEY` and `GOOGLE_MAPS_KEY` (Functionality), `DEVISE_SECRET_KEY` and `DEVISE_PEPPER` (Devise), `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Google Analytics).
-
-  6. Run the application locally:
-
-    $ bin/dev
-
-  7. Visit localhost:3000 on your browser.
-
-  ## Testing
-    $ bundle exec rspec
