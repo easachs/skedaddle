@@ -22,7 +22,8 @@ Rails.application.routes.draw do
     resource :share, only: %i[create update destroy]
   end
   resources :shared_trips, path: 'shared', param: :token, only: :show do
-    post :join, :copy, on: :member
+    post :join, on: :member
+    post :copy, on: :member
   end
 
   # stripe

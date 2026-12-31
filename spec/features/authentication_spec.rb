@@ -27,7 +27,7 @@ RSpec.describe 'Signing in' do
     fill_in 'Email', with: 'nobody@example.test'
     fill_in 'Password', with: 'nope'
     click_on 'Sign in', class: 'btn-primary'
-    expect(page).to have_content('Invalid Email or password.')
+    expect(page).to have_content('Invalid email or password.')
   end
 
   it 'returns to the search someone was looking at' do

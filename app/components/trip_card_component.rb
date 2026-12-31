@@ -5,7 +5,7 @@ class TripCardComponent < ViewComponent::Base
   attr_reader :trip
 
   def initialize(trip:)
-    super
+    super()
     @trip = trip
   end
 

@@ -20,7 +20,7 @@ It started as a Mod 3 group project with separate front and back ends, and grew 
 * **Credits**: each guide or plan the AI writes uses one, and only if it works out. More credits and subscriptions go through Stripe.
 
 ## Setup
-You need Ruby 3.2.2 and PostgreSQL. Redis is only used in production.
+You need Ruby 3.4.13 and PostgreSQL. Redis is only used in production.
 
     $ bundle install
     $ bin/rails db:prepare
