@@ -23,12 +23,13 @@ Rails.application.configure do
 
   config.action_controller.allow_forgery_protection = false
 
-  config.active_storage.service = :test
-
   config.action_mailer.perform_caching = false
   config.action_mailer.delivery_method = :test
 
   config.active_support.deprecation = :stderr
   config.active_support.disallowed_deprecation = :raise
   config.active_support.disallowed_deprecation_warnings = []
+
+  # Jobs wait until a spec performs them
+  config.active_job.queue_adapter = :test
 end

@@ -1,6 +1,6 @@
+# Jobs run inside the web process, so nothing else needs to be running in development.
 development:
-  adapter: redis
-  url: redis://localhost:6379/1
+  adapter: async
 
 test:
   adapter: test
@@ -9,3 +9,6 @@ production:
   adapter: redis
   url: <%= ENV.fetch("REDIS_URL") { "redis://localhost:6379/1" } %>
   channel_prefix: skedaddle_production
+  # Heroku Redis uses self-signed certificates
+  ssl_params:
+    verify_mode: <%= OpenSSL::SSL::VERIFY_NONE %>
