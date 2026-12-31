@@ -17,7 +17,7 @@ class CommentsController < ApplicationController
 
   private
 
-  def set_post = @post = Post.find(params[:post_id])
+  def set_post = @post = Post.published.find(params[:post_id])
 
   def comment_params = params.require(:comment).permit(:content)
 end

@@ -5,6 +5,10 @@ class ApplicationController < ActionController::Base
 
   before_action :configure_devise_parameters, if: :devise_controller?
 
+  rescue_from ActiveRecord::RecordNotFound do
+    redirect_with_message(message: 'not_found', path: current_user ? itineraries_path : root_path)
+  end
+
   protected
 
   def configure_devise_parameters
@@ -13,9 +17,6 @@ class ApplicationController < ActionController::Base
   end
 
   def authorize_admin
-    return unless request.path.start_with?('/admin') && !current_user&.admin
-
-    redirect_to root_path
-    flash.now[:error] = t('flash.messages.no_access')
+    redirect_with_message(message: 'no_access') unless current_user&.admin?
   end
 end

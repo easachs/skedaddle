@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_31_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -96,6 +96,7 @@ ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
     t.string "payment_type", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["payment_id"], name: "index_payments_on_payment_id", unique: true
     t.index ["user_id"], name: "index_payments_on_user_id"
   end
 

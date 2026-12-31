@@ -4,17 +4,13 @@ class WebhooksController < ApplicationController
   skip_before_action :verify_authenticity_token
 
   def receive
-    payload = request.body.read
-    event = nil
-
-    begin
-      event = Stripe::Event.construct_from(JSON.parse(payload, symbolize_names: true))
-    rescue JSON::ParserError => e
-      render json: { error: e.message }, status: :bad_request and return
-    end
-
+    event = Stripe::Webhook.construct_event(request.body.read, request.headers['Stripe-Signature'].to_s,
+                                            ENV.fetch('STRIPE_SIGNING_SECRET'))
     ProcessStripeWebhooksJob.perform_now(event)
 
-    render json: { message: :success }
+    head :ok
+  rescue JSON::ParserError, Stripe::SignatureVerificationError => e
+    Rails.logger.warn("Rejected Stripe webhook (#{e.class})")
+    head :bad_request
   end
 end

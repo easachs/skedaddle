@@ -27,9 +27,9 @@
     <% end %>
   <% else %>
     <%= tag.div class: 'flex justify-center space-x-2' do %>
-      <%= button_to '+10 Credit', checkout_path(mode: 'payment', email: user.email),
+      <%= button_to '+10 Credit', checkout_path(mode: 'payment'),
                                   class: 'btn text-nowrap mb-2 sm:mb-0', data: { turbo: false } %>
-      <%= button_to 'Subscribe', checkout_path(mode: 'subscription', email: user.email),
+      <%= button_to 'Subscribe', checkout_path(mode: 'subscription'),
                                   class: 'btn', data: { turbo: false } %>
     <% end %>
   <% end %>

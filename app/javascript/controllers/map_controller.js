@@ -44,12 +44,14 @@ export default class extends Controller {
           // content: mapTag
         });
 
-        const content = `
-          <div class="info-window">
-            <strong>${name}</strong>
-            <p>${details.location}</p>
-          </div>
-        `;
+        // Names come from third parties, so build nodes rather than interpolating HTML.
+        const content = document.createElement("div");
+        const title = document.createElement("strong");
+        const location = document.createElement("p");
+        content.className = "info-window";
+        title.textContent = name;
+        location.textContent = details.location;
+        content.append(title, location);
 
         marker.addListener("click", () => {
           infoWindow.close();

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class BusinessesController < ApplicationController
-  before_action :business, only: %i[destroy favorite]
+  before_action :authenticate_user!
 
   def destroy
     itinerary = business.itinerary
@@ -18,6 +18,6 @@ class BusinessesController < ApplicationController
   private
 
   def business
-    @business ||= Business.find(params[:id])
+    @business ||= current_user.businesses.find(params[:id])
   end
 end

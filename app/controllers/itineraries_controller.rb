@@ -12,11 +12,7 @@ class ItinerariesController < ApplicationController
                                .per(12)
   end
 
-  def show
-    redirect_with_message(message: 'no_access', path: itineraries_path) if @itinerary.user != current_user
-  rescue StandardError
-    redirect_with_message(message: 'not_found', path: itineraries_path)
-  end
+  def show; end
 
   def prepare
     initialize_session
@@ -40,9 +36,6 @@ class ItinerariesController < ApplicationController
   end
 
   def update
-    return redirect_with_message(message: 'not_found', path: itineraries_path) unless @itinerary
-    return redirect_with_message(message: 'no_access', path: itineraries_path) if @itinerary.user_id != current_user.id
-
     plan_path = itinerary_path(@itinerary, tab: 'plan')
     return redirect_with_message(message: 'no_credit', path: itinerary_path(@itinerary)) unless current_user.credit_left?
 
@@ -77,6 +70,6 @@ class ItinerariesController < ApplicationController
   end
 
   def find_itinerary
-    @itinerary = Itinerary.find_by(id: params[:id])
+    @itinerary = current_user.itineraries.find(params[:id])
   end
 end
