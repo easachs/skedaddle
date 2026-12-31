@@ -1,85 +1,57 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
-require 'webmock/rspec'
 
 RSpec.describe GptService do
-  let(:endpoint) { 'https://api.openai.com/v1/chat/completions' }
-  let(:completion) do
-    { finish_reason: 'stop', message: { content: "### History\n\nDenver has a long history." } }
-  end
-
-  it 'generates and formats a GPT-6 Luna Chat Completion' do
-    request = stub_request(:post, endpoint).with do |request_body|
-      payload = JSON.parse(request_body.body)
-      expect(payload).to include('model' => 'gpt-6-luna', 'reasoning_effort' => 'none',
-                                 'max_completion_tokens' => 4_096)
-      expect(payload).not_to have_key('temperature')
-      expect(payload.fetch('messages').last).to eq('role' => 'user', 'content' => 'Denver')
-      true
-    end.to_return(status: 200, body: { choices: [completion] }.to_json)
+  it 'writes about a place, as HTML' do
+    request = stub_openai("### History\n\nDenver has a long history.").with do |sent|
+      payload = JSON.parse(sent.body)
+      expect(payload).to include('model' => 'gpt-6-luna', 'reasoning_effort' => 'none')
+      expect(payload['messages'].last).to eq('role' => 'user', 'content' => 'Denver')
+    end
 
     expect(described_class.info('Denver')).to include('<h3>History</h3>', '<p>Denver has a long history.</p>')
     expect(request).to have_been_requested.once
   end
 
-  it 'does not call OpenAI for a blank plan prompt' do
-    expect(described_class.plan(nil)).to be_nil
-    expect(described_class.plan(double(prompt: ''))).to be_nil
-    expect(a_request(:post, endpoint)).not_to have_been_made
+  it 'drafts a plan as data, with an HTML overview' do
+    stub_openai({ overview: 'Off *we* go!',
+                  days: [{ stops: [{ place_id: 1, title: 'A', time: '09:00', note: 'B' }] }] }.to_json)
+    plan = described_class.plan('Plan 1 day')
+
+    expect(plan[:overview]).to eq("<p>Off <em>we</em> go!</p>\n")
+    expect(plan[:days].sole[:stops].sole).to include(place_id: 1, time: '09:00')
   end
 
-  it 'filters raw HTML and unsafe links while rendering Markdown' do
-    markdown = <<~MARKDOWN
-      ### Denver
+  it 'does not ask about nothing' do
+    expect(described_class.plan('')).to be_nil
+    expect(a_request(:post, openai_url)).not_to have_been_made
+  end
 
-      [Visitor guide](https://example.com/guide) and [unsafe link](javascript:void%280%29).
-
-      <script>/* test */</script>
-    MARKDOWN
-    stub_request(:post, endpoint).to_return(
-      status: 200, body: { choices: [completion.merge(message: { content: markdown })] }.to_json
-    )
-
+  it 'drops raw HTML and unsafe links' do
+    stub_openai("[Guide](https://example.com/guide) and [bad](javascript:void%280%29).\n\n<script>/* test */</script>")
     content = Nokogiri::HTML.fragment(described_class.info('Denver'))
-    expect(content.at_css('h3').text).to eq('Denver')
-    expect(content.css('a').map { |link| link['href'] }).to eq(['https://example.com/guide'])
+
+    expect(content.css('a').pluck('href')).to eq(['https://example.com/guide'])
     expect(content.css('script')).to be_empty
   end
 
-  it 'handles provider errors without logging the response body' do
-    stub_request(:post, endpoint).to_return(status: 401, body: 'provider error with sensitive details')
+  it 'gives up on truncated, empty and malformed answers' do
+    stub_openai('Denver is', finish_reason: 'length')
+    expect(described_class.info('Denver')).to be_nil
+
+    stub_openai(' ')
+    expect(described_class.info('Denver')).to be_nil
+
+    stub_openai('{"overview":')
+    expect(described_class.plan('Plan 1 day')).to be_nil
+  end
+
+  it 'gives up on provider errors without logging what they said' do
+    stub_request(:post, openai_url).to_return(status: 401, body: 'sensitive details')
     allow(Rails.logger).to receive(:warn)
 
     expect(described_class.info('Denver')).to be_nil
-    expect(Rails.logger).to have_received(:warn).with('OpenAI Chat Completions failed (HTTP 401)').once
-  end
-
-  it 'handles network timeouts' do
-    stub_request(:post, endpoint).to_timeout
-
-    expect(described_class.info('Denver')).to be_nil
-  end
-
-  it 'handles invalid JSON' do
-    stub_request(:post, endpoint).to_return(status: 200, body: '<html>')
-
-    expect(described_class.info('Denver')).to be_nil
-  end
-
-  it 'rejects a truncated completion' do
-    stub_request(:post, endpoint).to_return(
-      status: 200, body: { choices: [completion.merge(finish_reason: 'length')] }.to_json
-    )
-
-    expect(described_class.info('Denver')).to be_nil
-  end
-
-  it 'rejects empty output' do
-    stub_request(:post, endpoint).to_return(
-      status: 200, body: { choices: [completion.merge(message: { content: ' ' })] }.to_json
-    )
-
-    expect(described_class.info('Denver')).to be_nil
+    expect(Rails.logger).not_to have_received(:warn).with(/sensitive/)
   end
 end

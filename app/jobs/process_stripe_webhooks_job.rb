@@ -3,8 +3,6 @@
 class ProcessStripeWebhooksJob < ApplicationJob
   CREDITS_PER_PAYMENT = 10
 
-  queue_as :default
-
   def perform(event)
     case event.type
     when 'checkout.session.completed' then checkout_completed(event.data.object)

@@ -1,29 +1,40 @@
 # frozen_string_literal: true
 
-class ParkService
-  class << self
-    def near(location = {})
-      return unless location.is_a?(Hash) && location.present?
+# Parks and trails, from TrailAPI. It can take well over ten seconds to answer, so never make anyone wait on it.
+class ParkService < ApiClient
+  HOST = 'trailapi-trailapi.p.rapidapi.com'
 
-      Rails.cache.fetch("park/#{location[:lat]}/#{location[:lon]}", expires_in: 1.hour) do
-        response = fetch_parks(location).body
-        response.match?(/!DOCTYPE|Invalid/) ? nil : JSON.parse(response, symbolize_names: true)
-      end
+  class << self
+    def near(location)
+      params = { lat: location.lat, lon: location.lon, limit: 5, radius: 100 }
+
+      response = cached_json(params) { connection.get('/activity/', params) }
+      Array(response&.values).grep(Hash).map { |park| build(park) }
     end
 
     private
 
-    def fetch_parks(location)
-      conn.get('/activity/') do |route|
-        route.params.merge!(limit: 5, lat: location[:lat], lon: location[:lon], radius: 100)
-      end
+    def build(park)
+      activities = park[:activities].presence || {}
+      listing = activities.values.first || {}
+
+      Place.new(group: 'parks', name: park[:name], address: address(park),
+                categories: activities.keys.join(', ').presence,
+                description: plain(park[:description]), directions: plain(park[:directions]),
+                url: listing[:url], thumbnail: listing[:thumbnail],
+                lat: park[:lat].presence&.to_f, lon: park[:lon].presence&.to_f)
     end
 
-    def conn
-      Faraday.new(url: 'https://trailapi-trailapi.p.rapidapi.com') do |route|
-        route.headers['X-RapidAPI-Host'] = route.url_prefix.host
-        route.headers['X-RapidAPI-Key'] = ENV.fetch('RAPID_API_KEY', nil)
-      end
+    def address(park)
+      park.values_at(:city, :state, :country).reject { |part| part.blank? || ['All', 'Not found'].include?(part) }
+          .join(', ').presence
+    end
+
+    def plain(html) = ActionView::Base.full_sanitizer.sanitize(CGI.unescapeHTML(html.to_s)).squish.presence
+
+    def connection
+      connect("https://#{HOST}", timeout: 20, headers: { 'X-RapidAPI-Host' => HOST,
+                                                         'X-RapidAPI-Key' => ENV.fetch('RAPID_API_KEY', nil).to_s })
     end
   end
 end

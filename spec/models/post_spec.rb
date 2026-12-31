@@ -8,7 +8,7 @@
 #  city       :string
 #  content    :text
 #  country    :string
-#  published  :boolean
+#  published  :boolean          default(FALSE), not null
 #  title      :string
 #  created_at :datetime         not null
 #  updated_at :datetime         not null

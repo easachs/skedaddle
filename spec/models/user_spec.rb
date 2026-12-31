@@ -7,7 +7,7 @@
 #  id                     :bigint           not null, primary key
 #  admin                  :boolean          default(FALSE), not null
 #  canceled               :boolean          default(FALSE), not null
-#  credit                 :integer          default(10)
+#  credit                 :integer          default(10), not null
 #  email                  :string           default(""), not null
 #  encrypted_password     :string           default(""), not null
 #  remember_created_at    :datetime
@@ -24,6 +24,8 @@
 #
 #  index_users_on_email                 (email) UNIQUE
 #  index_users_on_reset_password_token  (reset_password_token) UNIQUE
+#  index_users_on_subscription_id       (subscription_id) UNIQUE
+#  index_users_on_uid                   (uid) UNIQUE
 #
 require 'rails_helper'
 
@@ -36,9 +38,6 @@ RSpec.describe User do
 
   describe 'relations' do
     it { is_expected.to have_many(:itineraries) }
-    it { is_expected.to have_many(:places).through(:itineraries) }
-    it { is_expected.to have_many(:parks).through(:itineraries) }
-    it { is_expected.to have_many(:businesses).through(:itineraries) }
     it { is_expected.to have_many(:comments) }
     it { is_expected.to have_many(:payments) }
   end
@@ -63,6 +62,14 @@ RSpec.describe User do
         expect(described_class.last.email).to eq('johndoe@example.com')
       end
     end
+  end
+
+  it 'sees trips it owns and trips it can edit' do
+    user = create(:user)
+    own, shared, = create(:itinerary, user:), create(:itinerary), create(:itinerary)
+    shared.memberships.create!(user:)
+
+    expect(user.trips).to contain_exactly(own, shared)
   end
 
   describe 'instance methods' do

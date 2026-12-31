@@ -1,39 +1,31 @@
 # frozen_string_literal: true
 
-class BusinessService
+# Things to do and places to eat, from Yelp
+class BusinessService < ApiClient
   class << self
-    def near(geocode: nil, kind: '', options: {})
-      return unless geocode.is_a?(Hash) && geocode.present? && kind.present?
+    def near(location, interest:, sort: 'best_match', budget: nil, distance: 15)
+      params = { latitude: location.lat, longitude: location.lon, categories: interest.categories, limit: 5,
+                 radius: distance * 1_000, sort_by: sort }
+      params[:price] = budget if budget && interest.group == 'restaurants'
 
-      cache_path = "business/#{kind}/#{geocode[:lat]}/#{geocode[:lon]}/#{options.values.join}"
-
-      Rails.cache.fetch(cache_path, expires_in: 1.hour) do
-        response = fetch_businesses(geocode:, kind:, options:).body
-        JSON.parse(response, symbolize_names: true)
-      end
+      response = cached_json(params) { connection.get('search', params) }
+      Array(response&.dig(:businesses)).map { |business| build(business, interest) }
     end
 
     private
 
-    def fetch_businesses(geocode: {}, kind: '', options: {})
-      conn.get('search') do |route|
-        route.params.merge!(
-          latitude: geocode[:lat],
-          longitude: geocode[:lon],
-          categories: kind,
-          radius: (options[:distance] || 15).to_i * 1_000,
-          sort_by: options[:sort] || 'best_match'
-        )
-
-        route.params[:price] = options[:budget] if options[:budget]
-      end
+    def build(business, interest)
+      Place.new(group: interest.group, kind: interest.name,
+                name: business[:name], rating: business[:rating], price: business[:price],
+                categories: business[:categories]&.pluck(:title)&.join(', '),
+                address: business.dig(:location, :display_address)&.join(', '),
+                phone: business[:display_phone], url: business[:url], thumbnail: business[:image_url],
+                lat: business.dig(:coordinates, :latitude), lon: business.dig(:coordinates, :longitude))
     end
 
-    def conn
-      Faraday.new(url: 'https://api.yelp.com/v3/businesses') do |route|
-        route.headers[:authorization] = "Bearer #{ENV.fetch('YELP_API_KEY', nil)}"
-        route.params[:limit]          = 5
-      end
+    def connection
+      connect('https://api.yelp.com/v3/businesses',
+              headers: { 'Authorization' => "Bearer #{ENV.fetch('YELP_API_KEY', nil)}" })
     end
   end
 end

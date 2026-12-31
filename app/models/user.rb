@@ -7,7 +7,7 @@
 #  id                     :bigint           not null, primary key
 #  admin                  :boolean          default(FALSE), not null
 #  canceled               :boolean          default(FALSE), not null
-#  credit                 :integer          default(10)
+#  credit                 :integer          default(10), not null
 #  email                  :string           default(""), not null
 #  encrypted_password     :string           default(""), not null
 #  remember_created_at    :datetime
@@ -24,6 +24,8 @@
 #
 #  index_users_on_email                 (email) UNIQUE
 #  index_users_on_reset_password_token  (reset_password_token) UNIQUE
+#  index_users_on_subscription_id       (subscription_id) UNIQUE
+#  index_users_on_uid                   (uid) UNIQUE
 #
 class User < ApplicationRecord
   devise :database_authenticatable, :registerable,
@@ -33,9 +35,7 @@ class User < ApplicationRecord
   validates :email, :username, presence: true
   validates :credit, numericality: { greater_than_or_equal_to: 0 }
   has_many :itineraries, dependent: :destroy
-  has_many :places, through: :itineraries
-  has_many :parks, through: :itineraries
-  has_many :businesses, through: :itineraries
+  has_many :memberships, dependent: :destroy
   has_many :comments, dependent: :destroy
   has_many :payments, dependent: :destroy
 
@@ -48,6 +48,9 @@ class User < ApplicationRecord
     end
   end
 
+  # Trips this user owns or was invited to edit
+  def trips = Itinerary.visible_to(self)
+
   def credit_left? = subscribed? || credit.positive?
 
   def spend_credit!
@@ -56,21 +59,19 @@ class User < ApplicationRecord
 
   def add_credits(amount) = update!(credit: credit + amount)
 
-  def cancel_subscription!
-    return if subscription_id.blank?
+  def cancel_subscription! = change_subscription(cancel: true)
+  def resume_subscription! = change_subscription(cancel: false)
 
-    Stripe::Subscription.update(subscription_id, cancel_at_period_end: true)
-  rescue Stripe::InvalidRequestError => e
-    Rails.logger.error "Subscription Cancellation Failed: #{e.message}"
-    false
-  end
+  private
 
-  def resume_subscription!
-    return if subscription_id.blank?
+  # Stripe's webhook will say the same in a moment, but the account page should be right straight away.
+  def change_subscription(cancel:)
+    return false if subscription_id.blank?
 
-    Stripe::Subscription.update(subscription_id, cancel_at_period_end: false)
-  rescue Stripe::InvalidRequestError => e
-    Rails.logger.error "Failed to resume subscription: #{e.message}"
+    Stripe::Subscription.update(subscription_id, cancel_at_period_end: cancel)
+    update!(canceled: cancel)
+  rescue Stripe::StripeError => e
+    Rails.logger.error("Subscription change failed (#{e.class})")
     false
   end
 end
