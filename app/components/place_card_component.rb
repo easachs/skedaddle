@@ -7,7 +7,7 @@ class PlaceCardComponent < ViewComponent::Base
 
   # days: place id => the day it is planned for
   def initialize(place:, itinerary: nil, days: {})
-    super
+    super()
     @place = place
     @itinerary = itinerary
     @days = days

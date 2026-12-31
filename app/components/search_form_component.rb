@@ -4,7 +4,7 @@ class SearchFormComponent < ViewComponent::Base
   attr_reader :search
 
   def initialize(search:)
-    super
+    super()
     @search = search
   end
 
