@@ -1,64 +1,87 @@
-import { Controller } from "@hotwired/stimulus";
+import { Controller } from "@hotwired/stimulus"
+import { loadGoogleMaps } from "lib/google_maps"
 
+// Pins a trip's places. The canvas is permanent, so the map keeps its position while the page around it changes.
 export default class extends Controller {
-  static values = { lat: Number, lon: Number, items: Object }
+  static targets = ["canvas"]
+  static values = { center: Object, pins: Array }
 
-  connect() {
-    if (typeof google !== "undefined") {
-      this.map();
+  async connect() {
+    this.markers = new Map()
+
+    try {
+      const maps = await loadGoogleMaps()
+      const [{ Map: GoogleMap, InfoWindow }, { AdvancedMarkerElement, PinElement }] = await Promise.all([
+        maps.importLibrary("maps"), maps.importLibrary("marker")
+      ])
+      if (!this.hasCanvasTarget) return
+
+      Object.assign(this, { AdvancedMarkerElement, PinElement, info: new InfoWindow() })
+      this.map = new GoogleMap(this.canvasTarget, {
+        center: this.centerValue, zoom: 12, mapId: "DEMO_MAP_ID", streetViewControl: false, mapTypeControl: false,
+        keyboardShortcuts: false, gestureHandling: "cooperative"
+      })
+      this.draw()
+      this.fit()
+    } catch (error) {
+      console.warn(error)
+      this.canvasTarget.textContent = "The map could not be loaded."
     }
   }
 
-  map() {
-    const lat = this.latValue;
-    const lon = this.lonValue;
-    const items = this.itemsValue;
-    const element = this.element;
+  pinsValueChanged() {
+    if (this.map) this.draw()
+  }
 
-    async function initMap() {
-      const position = { lat: lat, lng: lon };
+  draw() {
+    this.markers.forEach((marker) => { marker.map = null })
+    this.markers.clear()
 
-      const { Map } = await google.maps.importLibrary("maps");
-      const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+    this.pinsValue.forEach((pin) => {
+      const { element } = new this.PinElement({
+        background: pin.color, borderColor: "white", glyphColor: "white", glyph: pin.day ? String(pin.day) : undefined,
+        scale: pin.day ? 1.1 : 0.7
+      })
+      const marker = new this.AdvancedMarkerElement({
+        map: this.map, position: { lat: pin.lat, lng: pin.lon }, title: pin.name, content: element,
+        zIndex: pin.day ? 1 : 0, gmpClickable: true
+      })
+      marker.addListener("click", () => this.describe(pin, marker))
+      this.markers.set(pin.id, marker)
+    })
+  }
 
-      const map = new Map(element, {
-        zoom: 12,
-        center: position,
-        mapId: "MAP_ID",
-        keyboardShortcuts: false,
-        streetViewControl: false
-      });
+  // Show the planned days, or the city when nothing is planned yet.
+  fit() {
+    const planned = this.pinsValue.filter((pin) => pin.day)
+    if (planned.length < 2) return
 
-      const infoWindow = new google.maps.InfoWindow();
+    const bounds = new google.maps.LatLngBounds()
+    planned.forEach((pin) => bounds.extend({ lat: pin.lat, lng: pin.lon }))
+    this.map.fitBounds(bounds, 48)
+  }
 
-      Object.entries(items).forEach(([name, details]) => {
+  show({ params: { place } }) {
+    const pin = this.pinsValue.find(({ id }) => id === place)
+    const marker = this.markers.get(place)
+    if (!pin || !marker) return
 
-        // const mapTag = document.createElement("div");
-        // mapTag.className = "map-tag";
-        // mapTag.textContent = name;
+    this.map.panTo(marker.position)
+    this.describe(pin, marker)
+    this.canvasTarget.scrollIntoView({ block: "nearest", behavior: "smooth" })
+  }
 
-        const marker = new AdvancedMarkerElement({
-          map: map,
-          position: { lat: details.lat, lng: details.lon },
-          title: name//,
-          // content: mapTag
-        });
+  // Names come from third parties, so build nodes rather than interpolating HTML.
+  describe(pin, marker) {
+    const content = document.createElement("div")
+    const name = document.createElement("strong")
+    const address = document.createElement("span")
+    content.className = "info-window"
+    name.textContent = pin.name
+    address.textContent = pin.address
+    content.append(name, address)
 
-        const content = `
-          <div class="info-window">
-            <strong>${name}</strong>
-            <p>${details.location}</p>
-          </div>
-        `;
-
-        marker.addListener("click", () => {
-          infoWindow.close();
-          infoWindow.setContent(content);
-          infoWindow.open(map, marker);
-        });
-      });
-    }
-
-    initMap();
+    this.info.setContent(content)
+    this.info.open(this.map, marker)
   }
 }

@@ -41,7 +41,7 @@ ActiveAdmin.register Post do
       row :country
       row :title
       row :content do |post|
-        post.content&.html_safe
+        helpers.sanitize(post.content)
       end
       row :published
       row :created_at

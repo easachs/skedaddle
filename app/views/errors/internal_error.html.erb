@@ -1,12 +1,6 @@
-<%= tag.div class: 'p-4 text-center' do %>
-  <%= tag.h1 '500 Stormy Weather' %>
-  <%= tag.br %>
-  <%= tag.p 'Uh oh, looks like our servers have hit some turbulence!' %>
-  <%= tag.br %>
-  <%= tag.p "We're experiencing some technical difficulties, but don't unpack your bags just yet." %>
-  <%= tag.br %>
-  <%= tag.p do %>
-    Click to <%= link_to 'return home', root_path, class: 'font-bold' %> or take a step
-    <%= link_to 'back', :back, class: 'font-bold' %> and let's plot a new course to your next adventure.
-  <% end %>
-<% end %>
+<% content_for :title, '500 Stormy Weather' %>
+<div class='mx-auto max-w-xl px-4 py-24 text-center'>
+  <h1 class='text-4xl'>500 Stormy Weather</h1>
+  <p class='mt-4'>Uh oh, looks like our servers have hit some turbulence! Don't unpack your bags just yet.</p>
+  <p class='mt-8'><%= link_to 'Head home', root_path, class: 'btn-primary' %></p>
+</div>

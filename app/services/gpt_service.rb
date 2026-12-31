@@ -1,68 +1,84 @@
 # frozen_string_literal: true
 
-class GptService
+class GptService < ApiClient
+  MODEL = 'gpt-6-luna'
+
+  PLAN_ROLE = <<~TEXT
+    You're a travel planner specializing in adventurous, eco-friendly trips for young explorers.
+    Craft balanced, budget-friendly days featuring historic sites, outdoor activities, landmarks and good food.
+    Return exactly as many days as you are asked for, with three to five stops in each, ordered by time of day.
+    Prefer the traveller's saved places, favorites first, and group stops that are near each other.
+    For a saved place, set place_id to its id. For anything else worth seeing, set place_id to null.
+    Use each place once. Give times as 24-hour HH:MM. Keep each note to one practical, cheerful sentence.
+    In the overview, introduce the trip in two or three light-hearted sentences. Avoid questions and emojis.
+  TEXT
+
+  INFO_ROLE = <<~TEXT
+    Summarize the place provided with four headings/sections: History, Culture, Activities, and Food.
+    Format the summary in markdown, and for each section, use third-level headings (###).
+    Write a detailed paragraph for each in an informative, engaging tone, suitable for a first-time reader.
+  TEXT
+
+  BLOGPOST_ROLE = <<~TEXT
+    You're a creative travel blogger known for captivating storytelling and inspiring readers to explore.
+    Write a detailed, engaging, and unique travel blog post about the city provided.
+    Start with a vibrant introduction highlighting the city's unique charm and why it's worth visiting.
+    Explore topics like local history and culture, iconic landmarks and hidden gems, popular activities
+    and experiences, food and nightlife, and practical tips for travelers.
+    Use vivid language and include fun anecdotes or surprising facts about the city.
+    Maintain an enthusiastic tone that evokes wanderlust.
+    Conclude with a memorable takeaway or a call-to-action encouraging readers to visit the city.
+  TEXT
+
+  object = lambda do |properties|
+    { type: 'object', additionalProperties: false, required: properties.keys, properties: }
+  end
+  text = { type: 'string' }
+  stop = object.call(place_id: { type: %w[integer null] }, title: text, time: text, note: text)
+  day = object.call(stops: { type: 'array', items: stop })
+  plan = object.call(overview: text, days: { type: 'array', items: day })
+  PLAN_FORMAT = { type: 'json_schema', json_schema: { name: 'trip_plan', strict: true, schema: plan } }.freeze
+
   class << self
-    def plan(itinerary) = format_response(PLAN_ROLE, itinerary&.prompt)
-    def info(city) = format_response(INFO_ROLE, city)
-    def blogpost(city) = format_response(BLOGPOST_ROLE, city)
+    def info(destination) = to_html(complete(INFO_ROLE, destination))
+    def blogpost(city) = to_html(complete(BLOGPOST_ROLE, city))
+
+    # Returns { overview: html, days: [{ stops: [{ place_id:, title:, time:, note: }] }] }
+    def plan(prompt)
+      answer = complete(PLAN_ROLE, prompt, response_format: PLAN_FORMAT)
+      plan = JSON.parse(answer, symbolize_names: true) if answer
+      plan&.merge(overview: to_html(plan[:overview]))
+    rescue JSON::ParserError
+      nil
+    end
 
     private
 
-    def format_response(role, input)
+    def complete(role, input, **options)
       return if input.blank?
 
-      response = JSON.parse(fetch_gpt(role, input).body, symbolize_names: true)
-      parsed_response = response&.dig(:choices, 0, :message, :content)
-      formatted(parsed_response) if parsed_response
+      choice = json { connection.post('v1/chat/completions', request(role, input).merge(options)) }&.dig(:choices, 0)
+      return choice.dig(:message, :content).presence if choice&.dig(:finish_reason) == 'stop'
+
+      Rails.logger.warn('GptService returned no usable output')
+      nil
     end
 
-    def fetch_gpt(role, prompt)
-      conn.post('v1/chat/completions') do |route|
-        route.body = { model: 'gpt-3.5-turbo',
-                       messages: [{ role: 'system', content: role },
-                                  { role: 'user', content: prompt }],
-                       temperature: 0.5 }.to_json
-      end
+    def request(role, input)
+      { model: MODEL, reasoning_effort: 'none', max_completion_tokens: 6_000,
+        messages: [{ role: 'system', content: role }, { role: 'user', content: input }] }
     end
 
-    def formatted(response)
-      renderer = Redcarpet::Render::HTML.new(filter_html: true, hard_wrap: true)
-      markdown = Redcarpet::Markdown.new(renderer)
-      markdown.render(response)
+    def to_html(markdown)
+      return if markdown.blank?
+
+      renderer = Redcarpet::Render::HTML.new(filter_html: true, hard_wrap: true, safe_links_only: true)
+      Redcarpet::Markdown.new(renderer).render(markdown)
     end
 
-    def conn
-      Faraday.new(url: 'https://api.openai.com') do |route|
-        route.headers['Authorization'] = "Bearer #{ENV.fetch('OPENAI_KEY', nil)}"
-        route.headers['Content-Type']  = 'application/json'
-      end
+    def connection
+      connect('https://api.openai.com', timeout: 60,
+                                        headers: { 'Authorization' => "Bearer #{ENV.fetch('OPENAI_KEY', nil)}" })
     end
-
-    PLAN_ROLE = <<~TEXT
-      You're a travel planner specializing in adventurous, eco-friendly trips for young explorers.
-      Craft balanced, budget-friendly itineraries featuring historic sites, outdoor activities, and landmarks.
-      Start with a brief, light-hearted introductory summary/description about the location provided.
-      Provide daily plans with themed titles and concise morning/afternoon/evening suggestions.
-      Finish with a short conclusion about the itinerary you've created.
-      Maintain a cheerful, casual tone with occasional humor, and be straightforward in day-to-day guides.
-      Avoid clarifying questions and emojis.
-    TEXT
-
-    INFO_ROLE = <<~TEXT
-      Summarize the city provided with four headings/sections: History, Culture, Activities, and Food.
-      Format the summary in markdown, and for each section, use third-level headings (###).
-      Write a detailed paragraph for each in an informative, engaging tone, suitable for a first-time reader.
-    TEXT
-
-    BLOGPOST_ROLE = <<~TEXT
-      You're a creative travel blogger known for captivating storytelling and inspiring readers to explore.
-      Write a detailed, engaging, and unique travel blog post about the city provided.
-      Start with a vibrant introduction highlighting the city's unique charm and why it's worth visiting.
-      Explore topics like local history and culture, iconic landmarks and hidden gems, popular activities
-      and experiences, food and nightlife, and practical tips for travelers.
-      Use vivid language and include fun anecdotes or surprising facts about the city.
-      Maintain an enthusiastic tone that evokes wanderlust.
-      Conclude with a memorable takeaway or a call-to-action encouraging readers to visit the city.
-    TEXT
   end
 end

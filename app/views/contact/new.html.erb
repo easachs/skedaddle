@@ -1,0 +1,17 @@
+<%= render layout: 'shared/modal_page', locals: { title: 'Get in touch' } do %>
+  <%= form_with model: @contact, url: contact_path, class: 'space-y-4' do |form| %>
+    <% { name: :text_field, email: :email_field }.each do |field, type| %>
+      <div>
+        <%= form.label field, class: 'label' %>
+        <%= form.public_send type, field, required: true, class: 'w-full' %>
+        <p class='text-sm text-coral-700'><%= @contact.errors.full_messages_for(field).first %></p>
+      </div>
+    <% end %>
+    <div>
+      <%= form.label :message, class: 'label' %>
+      <%= form.text_area :message, rows: 5, required: true, class: 'w-full' %>
+      <p class='text-sm text-coral-700'><%= @contact.errors.full_messages_for(:message).first %></p>
+    </div>
+    <%= form.submit 'Send', class: 'btn-primary w-full' %>
+  <% end %>
+<% end %>

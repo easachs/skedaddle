@@ -1,0 +1,13 @@
+<%= turbo_frame_tag 'trips' do %>
+  <% if itineraries.any? %>
+    <div class='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+      <%= render TripCardComponent.with_collection(itineraries) %>
+    </div>
+    <%= paginate itineraries, params: { controller: '/itineraries', action: 'index' } %>
+  <% else %>
+    <p class='card p-6 text-slate-600'>
+      Looks like your travel plans are still up in the air!
+      <%= link_to 'Find somewhere to go', root_path(anchor: 'search'), class: 'link', data: { turbo_frame: '_top' } %>.
+    </p>
+  <% end %>
+<% end %>

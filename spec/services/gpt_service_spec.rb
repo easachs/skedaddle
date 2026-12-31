@@ -2,47 +2,56 @@
 
 require 'rails_helper'
 
-RSpec.describe GptService, vcr: 'denver_search' do
-  let(:itinerary) do
-    Itinerary.create(search: 'Denver, CO, USA',
-                     city: 'Denver',
-                     lat: 39.7392358,
-                     lon: -104.990251,
-                     start_date: '12/25/2023',
-                     end_date: '12/27/2023').decorate
+RSpec.describe GptService do
+  it 'writes about a place, as HTML' do
+    request = stub_openai("### History\n\nDenver has a long history.").with do |sent|
+      payload = JSON.parse(sent.body)
+      expect(payload).to include('model' => 'gpt-6-luna', 'reasoning_effort' => 'none')
+      expect(payload['messages'].last).to eq('role' => 'user', 'content' => 'Denver')
+    end
+
+    expect(described_class.info('Denver')).to include('<h3>History</h3>', '<p>Denver has a long history.</p>')
+    expect(request).to have_been_requested.once
   end
 
-  let(:info_response) { described_class.info(itinerary) }
-  let(:plan_response) { described_class.plan(itinerary) }
+  it 'drafts a plan as data, with an HTML overview' do
+    stub_openai({ overview: 'Off *we* go!',
+                  days: [{ stops: [{ place_id: 1, title: 'A', time: '09:00', note: 'B' }] }] }.to_json)
+    plan = described_class.plan('Plan 1 day')
 
-  describe 'gets info' do
-    it 'as string' do
-      expect(info_response).to be_a(String)
-    end
-
-    it 'formatted for html' do
-      expect(info_response).to include('<p>')
-    end
-
-    it 'with headings' do
-      expect(info_response).to include('<h3>History</h3>')
-    end
+    expect(plan[:overview]).to eq("<p>Off <em>we</em> go!</p>\n")
+    expect(plan[:days].sole[:stops].sole).to include(place_id: 1, time: '09:00')
   end
 
-  describe 'sad path' do
-    describe 'with bad itinerary' do
-      it 'errors gracefully' do
-        response = described_class.plan(nil)
-        expect(response).to be_nil
-      end
-    end
+  it 'does not ask about nothing' do
+    expect(described_class.plan('')).to be_nil
+    expect(a_request(:post, openai_url)).not_to have_been_made
+  end
 
-    describe 'with bad prompt' do
-      it 'errors gracefully' do
-        allow(itinerary).to receive(:prompt).and_return(nil)
-        response = described_class.plan(itinerary)
-        expect(response).to be_nil
-      end
-    end
+  it 'drops raw HTML and unsafe links' do
+    stub_openai("[Guide](https://example.com/guide) and [bad](javascript:void%280%29).\n\n<script>/* test */</script>")
+    content = Nokogiri::HTML.fragment(described_class.info('Denver'))
+
+    expect(content.css('a').pluck('href')).to eq(['https://example.com/guide'])
+    expect(content.css('script')).to be_empty
+  end
+
+  it 'gives up on truncated, empty and malformed answers' do
+    stub_openai('Denver is', finish_reason: 'length')
+    expect(described_class.info('Denver')).to be_nil
+
+    stub_openai(' ')
+    expect(described_class.info('Denver')).to be_nil
+
+    stub_openai('{"overview":')
+    expect(described_class.plan('Plan 1 day')).to be_nil
+  end
+
+  it 'gives up on provider errors without logging what they said' do
+    stub_request(:post, openai_url).to_return(status: 401, body: 'sensitive details')
+    allow(Rails.logger).to receive(:warn)
+
+    expect(described_class.info('Denver')).to be_nil
+    expect(Rails.logger).not_to have_received(:warn).with(/sensitive/)
   end
 end

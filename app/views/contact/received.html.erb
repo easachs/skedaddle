@@ -1,8 +1,3 @@
-<%= tag.div class: 'p-4 text-center' do %>
-  <%= tag.h1 'Your message has been received!' %>
-  <%= tag.br %>
-  <%= tag.p "Thanks for reaching out! We've received your message and will be charting a course to your inquiry shortly." %>
-  <%= tag.br %>
-  <%= tag.p "Just as we love guiding fellow explorers to hidden gems on their journeys, we're eager to assist you on this
-    virtual voyage." %>
+<%= render layout: 'shared/modal_page', locals: { title: 'Message received!' } do %>
+  <p>Thanks for reaching out! We'll be charting a course to your inquiry shortly.</p>
 <% end %>

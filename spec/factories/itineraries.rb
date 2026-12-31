@@ -4,22 +4,26 @@
 #
 # Table name: itineraries
 #
-#  id         :bigint           not null, primary key
-#  city       :string
-#  country    :string
-#  end_date   :string
-#  lat        :float
-#  lon        :float
-#  region     :string
-#  search     :string
-#  start_date :string
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  user_id    :bigint           not null
+#  id               :bigint           not null, primary key
+#  city             :string
+#  country          :string
+#  end_date         :date
+#  lat              :float
+#  lon              :float
+#  open_to_editors  :boolean          default(FALSE), not null
+#  pending_searches :integer          default(0), not null
+#  region           :string
+#  search           :string
+#  share_token      :string
+#  start_date       :date
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  user_id          :bigint           not null
 #
 # Indexes
 #
-#  index_itineraries_on_user_id  (user_id)
+#  index_itineraries_on_share_token  (share_token) UNIQUE
+#  index_itineraries_on_user_id      (user_id)
 #
 # Foreign Keys
 #
@@ -27,14 +31,14 @@
 #
 FactoryBot.define do
   factory :itinerary do
-    search { Faker::Address.city }
-    city { Faker::Address.city }
-    region { Faker::Address.state }
-    country { Faker::Address.country }
-    lat { Faker::Address.latitude }
-    lon { Faker::Address.longitude }
-    start_date { '12/25/23' }
-    end_date { '12/27/23' }
+    search { 'Denver, CO, USA' }
+    city { 'Denver' }
+    region { 'Colorado' }
+    country { 'United States' }
+    lat { 39.7392358 }
+    lon { -104.990251 }
+    start_date { Date.current + 10 }
+    end_date { Date.current + 12 }
     user
   end
 end

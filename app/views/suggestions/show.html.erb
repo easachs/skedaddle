@@ -1,0 +1,10 @@
+<%= turbo_frame_tag "suggestions_#{@kind.parameterize}" do %>
+  <h3 class='mb-3 text-xl'><%= @kind.titleize %></h3>
+  <% if @places.any? %>
+    <div class='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+      <%= render PlaceCardComponent.with_collection(@places) %>
+    </div>
+  <% else %>
+    <p class='text-slate-500'>Nothing turned up nearby.</p>
+  <% end %>
+<% end %>

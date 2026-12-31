@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_31_000005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -26,26 +26,6 @@ ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
     t.index ["author_type", "author_id"], name: "index_active_admin_comments_on_author"
     t.index ["namespace"], name: "index_active_admin_comments_on_namespace"
     t.index ["resource_type", "resource_id"], name: "index_active_admin_comments_on_resource"
-  end
-
-  create_table "businesses", force: :cascade do |t|
-    t.string "name"
-    t.string "rating"
-    t.string "price"
-    t.string "categories"
-    t.string "location"
-    t.string "phone"
-    t.string "url"
-    t.string "thumbnail"
-    t.string "kind"
-    t.string "group"
-    t.bigint "itinerary_id", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.boolean "favorited", default: false
-    t.float "lat"
-    t.float "lon"
-    t.index ["itinerary_id"], name: "index_businesses_on_itinerary_id"
   end
 
   create_table "comments", force: :cascade do |t|
@@ -68,25 +48,31 @@ ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "start_date"
-    t.string "end_date"
+    t.date "start_date"
+    t.date "end_date"
+    t.integer "pending_searches", default: 0, null: false
+    t.string "share_token"
+    t.boolean "open_to_editors", default: false, null: false
+    t.index ["share_token"], name: "index_itineraries_on_share_token", unique: true
     t.index ["user_id"], name: "index_itineraries_on_user_id"
   end
 
-  create_table "parks", force: :cascade do |t|
-    t.string "name"
-    t.string "location"
-    t.string "description"
-    t.string "directions"
-    t.string "activities"
-    t.string "url"
-    t.string "thumbnail"
+  create_table "memberships", force: :cascade do |t|
     t.bigint "itinerary_id", null: false
+    t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.float "lat"
-    t.float "lon"
-    t.index ["itinerary_id"], name: "index_parks_on_itinerary_id"
+    t.index ["itinerary_id", "user_id"], name: "index_memberships_on_itinerary_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "packing_items", force: :cascade do |t|
+    t.bigint "itinerary_id", null: false
+    t.string "content", null: false
+    t.boolean "packed", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["itinerary_id"], name: "index_packing_items_on_itinerary_id"
   end
 
   create_table "payments", force: :cascade do |t|
@@ -96,6 +82,7 @@ ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
     t.string "payment_type", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["payment_id"], name: "index_payments_on_payment_id", unique: true
     t.index ["user_id"], name: "index_payments_on_user_id"
   end
 
@@ -106,6 +93,18 @@ ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
     t.bigint "itinerary_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "kind"
+    t.string "categories"
+    t.string "price"
+    t.string "phone"
+    t.string "url"
+    t.string "thumbnail"
+    t.text "description"
+    t.text "directions"
+    t.decimal "rating", precision: 2, scale: 1
+    t.float "lat"
+    t.float "lon"
+    t.boolean "favorited", default: false, null: false
     t.index ["itinerary_id"], name: "index_places_on_itinerary_id"
   end
 
@@ -113,10 +112,26 @@ ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
     t.string "title"
     t.string "city"
     t.text "content"
-    t.boolean "published"
+    t.boolean "published", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "country"
+  end
+
+  create_table "stops", force: :cascade do |t|
+    t.bigint "itinerary_id", null: false
+    t.bigint "place_id"
+    t.integer "day", null: false
+    t.integer "position", default: 0, null: false
+    t.string "title"
+    t.time "starts_at"
+    t.text "note"
+    t.boolean "generated", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["itinerary_id", "day", "position"], name: "index_stops_on_itinerary_id_and_day_and_position"
+    t.index ["itinerary_id"], name: "index_stops_on_itinerary_id"
+    t.index ["place_id"], name: "index_stops_on_place_id"
   end
 
   create_table "summaries", force: :cascade do |t|
@@ -125,7 +140,8 @@ ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "kind", default: 0, null: false
-    t.index ["itinerary_id"], name: "index_summaries_on_itinerary_id"
+    t.integer "status", default: 0, null: false
+    t.index ["itinerary_id", "kind"], name: "index_summaries_on_itinerary_id_and_kind", unique: true
   end
 
   create_table "users", force: :cascade do |t|
@@ -138,21 +154,26 @@ ActiveRecord::Schema[7.1].define(version: 2025_01_11_062527) do
     t.string "reset_password_token"
     t.datetime "reset_password_sent_at"
     t.datetime "remember_created_at"
-    t.integer "credit", default: 10
+    t.integer "credit", default: 10, null: false
     t.boolean "admin", default: false, null: false
     t.boolean "subscribed", default: false, null: false
     t.string "subscription_id"
     t.boolean "canceled", default: false, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
+    t.index ["subscription_id"], name: "index_users_on_subscription_id", unique: true
+    t.index ["uid"], name: "index_users_on_uid", unique: true
   end
 
-  add_foreign_key "businesses", "itineraries"
   add_foreign_key "comments", "posts"
   add_foreign_key "comments", "users"
   add_foreign_key "itineraries", "users"
-  add_foreign_key "parks", "itineraries"
+  add_foreign_key "memberships", "itineraries"
+  add_foreign_key "memberships", "users"
+  add_foreign_key "packing_items", "itineraries"
   add_foreign_key "payments", "users"
   add_foreign_key "places", "itineraries"
+  add_foreign_key "stops", "itineraries"
+  add_foreign_key "stops", "places"
   add_foreign_key "summaries", "itineraries"
 end

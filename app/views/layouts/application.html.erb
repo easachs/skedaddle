@@ -1,12 +1,49 @@
 <!DOCTYPE html>
-<html>
-  <%= render 'shared/head' %>
+<html lang='en' class='scroll-smooth'>
+  <head>
+    <title><%= [content_for(:title), 'Skedaddle'].compact_blank.join(' · ') %></title>
+    <meta name='viewport' content='width=device-width,initial-scale=1'>
+    <meta name='description' content='Explore more, plan less. Find things to do, spread them over your days, and share the plan.'>
+    <meta name='view-transition' content='same-origin'>
+    <meta name='google-maps-key' content='<%= ENV['GOOGLE_MAPS_BROWSER_KEY'].presence || ENV.fetch('GOOGLE_MAPS_KEY', nil) %>'>
+    <%= turbo_refresh_method_tag :morph %>
+    <%= turbo_refresh_scroll_tag :preserve %>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <%= stylesheet_link_tag 'tailwind', 'inter-font', 'data-turbo-track': 'reload' %>
+    <%= javascript_importmap_tags %>
+    <%= favicon_link_tag 'icon.png', rel: 'icon', type: 'image/png' %>
+    <%= render 'shared/analytics' if Rails.env.production? %>
+  </head>
 
-  <body>
-    <%= render 'shared/header' %>
+  <body class='flex min-h-screen flex-col bg-lagoon-50 text-slate-700 antialiased'>
+    <%= render 'shared/nav' %>
+    <main class='flex-1'><%= yield %></main>
+    <%= render 'shared/footer' %>
 
-    <%= tag.div class: 'pt-16 p-6 text-slate-700 text-xs sm:text-sm' do %>
-      <%= yield %>
+    <div id='flash' class='fixed inset-x-4 bottom-4 z-40 flex flex-col items-center gap-2 print:hidden' role='status'>
+      <%= render 'shared/flash' unless content_for?(:standalone) %>
+    </div>
+
+    <% unless content_for?(:standalone) %>
+      <dialog class='m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl p-0 shadow-2xl' aria-label='Dialog' data-controller='modal'
+              data-action='turbo:frame-load->modal#open click->modal#backdrop close->modal#clear turbo:before-cache@document->modal#close'>
+        <form method='dialog' class='absolute right-3 top-3'>
+          <button class='icon-btn' aria-label='Close'><%= icon :close %></button>
+        </form>
+        <%= turbo_frame_tag 'modal', data: { modal_target: 'frame' } %>
+      </dialog>
     <% end %>
+
+    <dialog id='confirm' class='m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl p-6 shadow-2xl' aria-labelledby='confirm_message' data-turbo-permanent>
+      <form method='dialog'>
+        <p id='confirm_message' class='text-lg font-semibold text-lagoon-900' data-message></p>
+        <div class='mt-6 flex justify-end gap-2'>
+          <button class='btn-quiet' value='no'>Never mind</button>
+          <button class='btn-danger' value='yes'>Yes, go ahead</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

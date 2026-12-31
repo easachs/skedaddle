@@ -1,0 +1,14 @@
+<%= turbo_frame_tag 'forecast' do %>
+  <% if @forecast.any? %>
+    <h2 class='mb-2 text-sm font-semibold text-slate-500'>Weather over the next <%= pluralize(@forecast.size, 'day') %></h2>
+    <ul class='card flex divide-x divide-lagoon-100 overflow-x-auto text-center text-sm'>
+      <% @forecast.each do |day| %>
+        <li class='min-w-20 flex-1 px-3 py-3'>
+          <b class='text-lagoon-900'><%= day.date.strftime('%a') %></b>
+          <p class='text-lg font-bold text-lagoon-800'><%= day.high %>° <span class='text-sm font-normal text-slate-500'><%= day.low %>°</span></p>
+          <p class='text-slate-500'><%= day.description %></p>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

@@ -2,9 +2,7 @@
 
 class ContactMailer < ApplicationMailer
   def email(contact)
-    @email    = contact.email
-    @message  = contact.message
-    mail(to: 'easachs13@gmail.com',
-         subject: t('mailers.contact.subject'))
+    @contact = contact
+    mail(to: self.class.default[:from], reply_to: contact.email, subject: t('mailers.contact.subject'))
   end
 end

@@ -9,6 +9,40 @@ AllCops:
   Exclude:
     - 'db/**/*'
     - 'bin/*'
+    - 'node_modules/**/*'
+    - 'tmp/**/*'
+    - 'vendor/**/*'
+
+Metrics/AbcSize:
+  Max: 23
+
+# Configuration is naturally long
+Metrics/BlockLength:
+  Exclude:
+    - 'app/admin/**/*'
+    - 'config/**/*'
+    - 'lib/tasks/**/*'
+    - 'spec/**/*'
+
+Metrics/MethodLength:
+  Max: 15
+
+# Counters and timestamps, where validating the whole trip would get in the way
+Rails/SkipsModelValidations:
+  AllowedMethods:
+    - decrement!
+    - touch
+    - update_columns
+
+# Request and feature specs tell a story, so let them be a little longer
+RSpec/ExampleLength:
+  Max: 15
+
+RSpec/MultipleExpectations:
+  Max: 6
+
+RSpec/MultipleMemoizedHelpers:
+  Max: 6
 
 Style/Documentation:
   Enabled: false

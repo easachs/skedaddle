@@ -1,41 +1,36 @@
 # frozen_string_literal: true
 
-class PlaceService
-  class << self
-    def near(location = {}, group = '', radius = 5_000)
-      return unless location.is_a?(Hash) && location.present? && group.present?
+# Airports and hospitals, from Google Places
+class PlaceService < ApiClient
+  # Group => [Google place type, search radius in meters]
+  TYPES = { 'airports' => ['airport', 50_000], 'hospitals' => ['hospital', 5_000] }.freeze
+  FIELDS = 'places.formattedAddress,places.displayName,places.location'
 
-      Rails.cache.fetch("place/#{group}/#{location[:lat]}/#{location[:lon]}", expires_in: 1.hour) do
-        response = conn.post('/v1/places:searchNearby') do |route|
-          route.body = payload(location, group, radius)
-        end
-        JSON.parse(response.body, symbolize_names: true)
+  class << self
+    def near(location, group)
+      type, radius = TYPES.fetch(group)
+
+      response = cached_json(group, location.lat, location.lon) do
+        connection.post('/v1/places:searchNearby', payload(location, type, radius))
       end
+      Array(response&.dig(:places)).first(2).map { |place| build(place, group) }
     end
 
     private
 
-    def payload(location, group, radius)
-      return unless location.is_a?(Hash) && location.present?
-      return if group.blank?
-
-      { includedTypes: [group],
-        maxResultCount: 5,
-        locationRestriction: { circle: { center: {
-                                           latitude: location[:lat],
-                                           longitude: location[:lon]
-                                         },
-                                         radius: } } }.to_json
+    def payload(location, type, radius)
+      center = { latitude: location.lat, longitude: location.lon }
+      { includedTypes: [type], maxResultCount: 5, locationRestriction: { circle: { center:, radius: } } }
     end
 
-    def conn
-      Faraday.new(url: 'https://places.googleapis.com') do |route|
-        route.headers.merge!(
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': ENV.fetch('GOOGLE_MAPS_KEY', nil),
-          'X-Goog-FieldMask': 'places.formattedAddress,places.displayName'
-        )
-      end
+    def build(place, group)
+      Place.new(group:, name: place.dig(:displayName, :text), address: place[:formattedAddress],
+                lat: place.dig(:location, :latitude), lon: place.dig(:location, :longitude))
+    end
+
+    def connection
+      connect('https://places.googleapis.com', headers: { 'X-Goog-Api-Key' => ENV.fetch('GOOGLE_MAPS_KEY', nil).to_s,
+                                                          'X-Goog-FieldMask' => FIELDS })
     end
   end
 end

@@ -14,7 +14,8 @@
 #
 # Indexes
 #
-#  index_payments_on_user_id  (user_id)
+#  index_payments_on_payment_id  (payment_id) UNIQUE
+#  index_payments_on_user_id     (user_id)
 #
 # Foreign Keys
 #

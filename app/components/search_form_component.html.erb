@@ -1,0 +1,70 @@
+<%= form_with url: new_itinerary_path, method: :get, id: 'search',
+              class: 'card p-4 shadow-xl sm:p-6',
+              data: { turbo_frame: 'results', turbo_action: 'advance' } do |form| %>
+  <div class='grid grid-cols-1 gap-4 md:grid-cols-[1fr_auto] md:items-end'>
+    <div>
+      <%= form.label :search, 'Where to?', class: 'label' %>
+      <%= form.search_field :search, value: search.search, required: true, autocomplete: 'off',
+                                     placeholder: 'A city, park or region',
+                                     class: 'w-full sm:!text-base',
+                                     data: { controller: 'address',
+                                             action: 'focus->address#load keydown->address#keydown' } %>
+    </div>
+    <div class='flex items-end gap-2' data-controller='date'>
+      <div class='min-w-0 flex-1'>
+        <%= form.label :start_date, 'From', class: 'label' %>
+        <%= form.date_field :start_date, value: search.start_date, required: true, class: 'w-full',
+                                         data: { date_target: 'start', action: 'change->date#move' } %>
+      </div>
+      <div class='min-w-0 flex-1'>
+        <%= form.label :end_date, 'To', class: 'label' %>
+        <%= form.date_field :end_date, value: search.end_date, required: true, min: search.start_date, class: 'w-full',
+                                       data: { date_target: 'end' } %>
+      </div>
+    </div>
+  </div>
+
+  <% interest_groups.each do |question, group| %>
+    <fieldset class='mt-5' data-controller='checkbox'>
+      <legend class='label float-left mr-3'><%= question %></legend>
+      <button type='button' class='link text-sm' data-action='checkbox#toggle'>All or none</button>
+      <div class='clear-both flex flex-wrap gap-2 pt-1'>
+        <% Interest.in_group(group).each do |interest| %>
+          <label>
+            <%= check_box_tag 'interests[]', interest.name, search.interests.include?(interest.name),
+                              id: "interest_#{interest.name.parameterize}", class: 'peer sr-only',
+                              data: { checkbox_target: 'checkbox' } %>
+            <span class='chip'><%= interest.name %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+  <% end %>
+
+  <div class='mt-5 flex flex-wrap items-end justify-between gap-4'>
+    <div class='flex flex-wrap items-end gap-x-6 gap-y-4'>
+      <fieldset>
+        <legend class='label'>Food budget</legend>
+        <div class='flex gap-1'>
+          <% { 'Any' => '' }.merge(TripSearch::BUDGETS).each do |label, value| %>
+            <label>
+              <%= radio_button_tag :budget, value, search.budget.to_s == value, id: "budget_#{value.last || 'any'}",
+                                                                                class: 'peer sr-only' %>
+              <span class='chip'><%= label %></span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+      <div>
+        <%= form.label :distance, 'Within', class: 'label' %>
+        <%= form.select :distance, TripSearch::RADIUS.step(5).map { |km| ["#{km} km", km] }, { selected: search.distance } %>
+      </div>
+      <div>
+        <%= form.label :sort, 'Sorted by', class: 'label' %>
+        <%= form.select :sort, TripSearch::SORTS, { selected: search.sort } %>
+      </div>
+    </div>
+    <%= form.button 'Skedaddle', name: nil, class: 'btn-primary w-full px-8 py-3 text-base sm:w-auto',
+                                 data: { turbo_submits_with: 'Skedaddling…' } %>
+  </div>
+<% end %>

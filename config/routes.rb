@@ -1,25 +1,28 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
-  # home
-  root 'home#home'
-  get 'test', to: 'test#test'
+  root 'home#show'
 
   # users
-  devise_for :users, controllers: {
-    omniauth_callbacks: 'users/omniauth_callbacks'
-  }
-
-  # admin
+  devise_for :users, controllers: { omniauth_callbacks: 'users/omniauth_callbacks' }
   ActiveAdmin.routes(self)
 
-  # itineraries
-  resources :itineraries, except: %i[edit] do
-    post 'prepare', on: :collection
+  # searching
+  resources :suggestions, only: :show
+  resource :forecast, only: :show
+
+  # trips
+  resources :itineraries, except: :edit do
+    resources :places, only: %i[create update destroy]
+    resources :stops, only: %i[create update destroy]
+    resources :packing_items, only: %i[create update destroy]
+    resources :summaries, only: :create
+    resources :memberships, only: :destroy
+    resource :schedule, only: :update
+    resource :share, only: %i[create update destroy]
   end
-  resources :parks, only: %i[destroy]
-  resources :businesses, only: %i[destroy] do
-    patch :favorite, on: :member
+  resources :shared_trips, path: 'shared', param: :token, only: :show do
+    post :join, :copy, on: :member
   end
 
   # stripe
@@ -34,7 +37,7 @@ Rails.application.routes.draw do
   end
 
   # contact
-  get 'contact',  to: 'contact#contact'
+  get 'contact', to: 'contact#new'
   post 'contact', to: 'contact#create'
   get 'received', to: 'contact#received'
 

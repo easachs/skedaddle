@@ -1,0 +1,29 @@
+<% places = itinerary.places.order(favorited: :desc, id: :asc).select { |place| Place::DESTINATIONS.include?(place.group) } %>
+<% days = itinerary.stops.to_h { |stop| [stop.place_id, stop.day] } %>
+
+<%= form_with url: itinerary_places_path(itinerary), class: 'mb-6 flex flex-wrap items-end gap-2 print:hidden' do |form| %>
+  <div>
+    <%= form.label :kind, 'Look for more', class: 'label' %>
+    <%= form.select :kind, grouped_options_for_select('Things to do' => Interest.in_group('activities').map(&:name),
+                                                      'Places to eat' => Interest.in_group('restaurants').map(&:name)) %>
+  </div>
+  <%= form.submit 'Find places', name: nil, class: 'btn-secondary' %>
+<% end %>
+
+<% if itinerary.finding_places? %>
+  <div class='mb-6' role='status'>
+    <p class='mb-3 font-semibold text-lagoon-900'>Looking around <%= itinerary.city %>…</p>
+    <div class='grid gap-4 sm:grid-cols-2'><% 2.times do %><div class='skeleton h-40'></div><% end %></div>
+  </div>
+<% elsif places.empty? %>
+  <p class='card p-6 text-slate-600'>No places saved yet. Pick something above and see what's around.</p>
+<% end %>
+
+<% places.group_by(&:label).sort.each do |label, group| %>
+  <section class='mb-8' id='places_<%= label.parameterize %>'>
+    <h2 class='mb-3 text-xl'><%= label %></h2>
+    <div class='grid gap-4 sm:grid-cols-2'>
+      <%= render PlaceCardComponent.with_collection(group, itinerary:, days:) %>
+    </div>
+  </section>
+<% end %>

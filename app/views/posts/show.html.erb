@@ -1,44 +1,40 @@
-<%= tag.div class: 'bg-white bg-opacity-70 rounded-xl p-4 h-[85vh]' do %>
-  <%= tag.h1 @post.title, class: 'text-center mb-2' %>
-  <p class='text-sm text-slate-500 text-center mb-4'>Posted <%= @post.updated_at.strftime('%m/%d/%y') %></p>
+<% content_for :title, @post.title %>
+<div class='mx-auto max-w-3xl px-4 py-10 sm:px-6'>
+  <article>
+    <h1 class='text-4xl'><%= @post.title %></h1>
+    <p class='mt-2 text-sm text-slate-500'><%= @post.country %> · Updated <%= @post.updated_at.to_date.to_fs(:long) %></p>
+    <div class='prose-trip mt-6'><%= sanitize @post.content %></div>
+  </article>
 
-  <%= tag.div class: 'mt-4 sm:mt-0 h-[65vh] sm:h-[32rem] overflow-y-auto' do %>
-    <%= render Core::DropdownComponent.new(title: 'post', box_class: 'p-4') do %>
-      <%= tag.div class: 'contentbox gpt p-4' do %>
-        <%= @post.content.html_safe %>
-      <% end %>
-    <% end %>
+  <p class='card mt-10 flex flex-wrap items-center justify-between gap-4 bg-lagoon-800 p-6 text-lg font-semibold text-white'>
+    Tempted?
+    <%= link_to "Plan a trip to #{@post.city}", root_path(search: [@post.city, @post.country].compact_blank.join(', ')), class: 'btn-primary' %>
+  </p>
 
-    <%= turbo_frame_tag 'comments' do %>
-      <%= render Core::DropdownComponent.new(title: "comments (#{@post.comments.count})", box_class: 'p-4') do %>
-        <%= tag.div class: 'contentbox p-4' do %>
-
-          <% @post.comments.each do |comment| %>
-            <%= tag.div class: 'relative my-2' do %>
-              <%= tag.div "#{tag.b(comment.user.username)}: #{h(comment.content)}".html_safe, class: 'break-all' %>
-              <% if comment.user == current_user %>
-                  <%= render Sub::RemovalModalComponent.new(trigger_class: 'absolute bottom-0 right-0',
-                                                            removal_path: post_comment_path(@post, comment)) %>
-              <% end %>
+  <section class='mt-10' id='comments'>
+    <h2 class='text-xl'><%= pluralize(@post.comments.size, 'comment') %></h2>
+    <ul class='mt-4 space-y-3'>
+      <% @post.comments.each do |comment| %>
+        <li class='card flex items-start justify-between gap-2 p-4' id='<%= dom_id(comment) %>'>
+          <p class='min-w-0 break-words'><b class='text-lagoon-900'><%= comment.user.username %></b><br><%= comment.content %></p>
+          <% if comment.user_id == current_user&.id %>
+            <%= button_to post_comment_path(@post, comment), method: :delete, class: 'icon-btn', aria: { label: 'Delete your comment' },
+                                                             form: { data: { turbo_confirm: 'Remove your comment?' } } do %>
+              <%= icon :close, class: 'h-4 w-4' %>
             <% end %>
           <% end %>
-
-          <%= tag.div class: 'text-center mt-4' do %>
-            <% if current_user %>
-              <%= form_with model: [@post, @post.comments.build], local: true do |form| %>
-                <%= tag.div do %>
-                  <%= form.text_area :content, placeholder: 'Write a comment...',
-                                               class: 'border-gray-300 text-sm resize-none w-full rounded' %>
-                  <%= form.submit 'Post', class: 'btn my-2' %>
-                <% end %>
-              <% end %>
-            <% else %>
-              <p>You must be logged in to comment.</p>
-            <% end %>
-          <% end %>
-
-        <% end %>
+        </li>
       <% end %>
+    </ul>
+
+    <% if current_user %>
+      <%= form_with model: [@post, Comment.new], class: 'mt-4', data: { editing: true } do |form| %>
+        <%= form.label :content, 'Add a comment', class: 'label' %>
+        <%= form.text_area :content, rows: 3, required: true, class: 'w-full' %>
+        <%= form.submit 'Post', class: 'btn-secondary mt-2' %>
+      <% end %>
+    <% else %>
+      <p class='mt-4'><%= link_to 'Sign in', new_user_session_path, class: 'link', data: { turbo_frame: 'modal' } %> to comment.</p>
     <% end %>
-  <% end %>
-<% end %>
+  </section>
+</div>

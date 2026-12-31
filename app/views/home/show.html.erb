@@ -1,0 +1,48 @@
+<section class='relative isolate'>
+  <%= image_tag 'mountains.jpg', alt: '', class: 'absolute inset-0 -z-10 h-full max-h-[34rem] w-full object-cover' %>
+  <div class='absolute inset-0 -z-10 h-full max-h-[34rem] bg-gradient-to-t from-lagoon-900/80 via-lagoon-900/30 to-lagoon-900/40'></div>
+  <div class='mx-auto max-w-5xl px-4 pt-16 sm:px-6 sm:pt-24'>
+    <h1 class='text-5xl !text-white sm:text-7xl'>explore more,<br>plan less</h1>
+    <p class='mt-4 max-w-xl text-lg text-white'>
+      <% if current_user %>
+        Where to next, <%= current_user.username %>?
+      <% else %>
+        Tell Skedaddle where you're headed and what you're into. It finds the places, maps them and drafts your days.
+      <% end %>
+    </p>
+    <div class='mt-8'><%= render SearchFormComponent.new(search: @search) %></div>
+  </div>
+</section>
+
+<div class='mx-auto max-w-7xl px-4 sm:px-6'>
+  <%= turbo_frame_tag 'results', autoscroll: true, data: { autoscroll_block: 'start', autoscroll_behavior: 'smooth' }, class: 'block' %>
+
+  <% if current_user %>
+    <section class='mt-12'>
+      <h2 class='mb-4 text-2xl'>Your trips</h2>
+      <%= render 'itineraries/list', itineraries: @itineraries %>
+    </section>
+  <% else %>
+    <% features = [
+         ['slide-1.jpg', 'Adventure your way', 'Trails, museums, tacos, comedy clubs. Pick what sounds good and skip the rest.'],
+         ['slide-4.jpg', 'Plan it together', 'Share a link, and changes show up for everyone as they happen.'],
+         ['slide-6.jpg', 'Save time and stress', 'Weather, maps, airports and a packing list, all in the same place as your plan.']
+       ] %>
+    <section class='mt-12 grid gap-6 md:grid-cols-3'>
+      <% features.each do |photo, heading, text| %>
+        <div class='card overflow-hidden'>
+          <%= image_tag "carousel/#{photo}", alt: '', loading: 'lazy', class: 'h-48 w-full object-cover' %>
+          <div class='p-5'>
+            <h2 class='text-lg'><%= heading %></h2>
+            <p class='mt-1 text-slate-600'><%= text %></p>
+          </div>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <section class='mt-12'>
+    <h2 class='mb-4 text-2xl'>Discover</h2>
+    <%= render 'posts/list', posts: @posts %>
+  </section>
+</div>

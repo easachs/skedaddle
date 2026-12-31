@@ -1,17 +1,7 @@
 # frozen_string_literal: true
 
 class ErrorsController < ApplicationController
-  layout 'home'
-
-  def not_found
-    render status: :not_found
-  end
-
-  def internal_error
-    render status: :internal_server_error
-  end
-
-  def unprocessable
-    redirect_with_message
-  end
+  def not_found = render(status: :not_found)
+  def internal_error = render(status: :internal_server_error)
+  def unprocessable = redirect_with_message
 end

@@ -1,76 +1,84 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@tailwind screens;
 
-@layer components {
-  h1 {
-    @apply text-2xl sm:text-3xl font-bold
+@layer base {
+  h1, h2, h3 {
+    @apply font-extrabold tracking-tight text-lagoon-900 text-balance;
   }
 
-  .btn {
-    @apply bg-blue-600 text-white font-bold py-2 px-4 rounded cursor-pointer;
-
-    &:hover {
-      @apply bg-blue-800 text-white;
-    }
-
-    &:disabled {
-      @apply bg-blue-400 hover:bg-blue-500;
-    }
-
-    &.red-btn {
-      @apply bg-red-500 hover:bg-red-600;
-    }
-
-    &.grey-btn {
-      @apply bg-slate-300 text-black hover:bg-slate-400;
-    }
-
-    &.white-btn {
-      @apply bg-white text-black hover:bg-slate-100
-    }
-
-    &.big-btn {
-      @apply flex items-center gap-2 sm:text-xl;
-    }
+  [type='text'], [type='search'], [type='email'], [type='password'], [type='date'], [type='time'], select, textarea {
+    @apply rounded-lg border-lagoon-200 bg-white text-base sm:text-sm placeholder:text-slate-400
+           focus:border-lagoon-600 focus:ring-lagoon-600;
   }
 
-  .tab {
-    @apply bg-[#4cc9f0] text-white font-bold px-4 py-2 rounded-t cursor-pointer hover:bg-[#3a0ca3] hover:text-white;
-
-    &.active {
-      @apply bg-[#4361ee] hover:bg-[#3a0ca3];
-    }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-lagoon-600;
   }
 
-  .contentbox {
-    @apply bg-white bg-opacity-50 rounded-lg shadow-lg
+  summary {
+    @apply cursor-pointer list-none [&::-webkit-details-marker]:hidden;
   }
 
-  .gpt {
-    h3 {
-      @apply font-bold mb-2
-    }
-
-    p {
-      @apply mb-2
-    }
-  }
-
-  .warning {
-    @apply text-red-500
-  }
-
-  #map {
-    @apply w-full h-[65vh] sm:h-[70vh] rounded-lg
-  }
-
-  .info-window {
-    @apply max-w-[200px]
-  }
-
-  .map-tag {
-    @apply bg-blue-500 text-white rounded p-2 relative text-sm
+  dialog::backdrop {
+    @apply bg-lagoon-900/50 backdrop-blur-sm;
   }
 }
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold
+           transition-colors disabled:cursor-wait disabled:opacity-60;
+  }
+
+  .btn-primary { @apply btn bg-coral-600 text-white hover:bg-coral-700; }
+  .btn-secondary { @apply btn bg-lagoon-700 text-white hover:bg-lagoon-800; }
+  .btn-quiet { @apply btn border border-lagoon-200 bg-white text-lagoon-800 hover:border-lagoon-400 hover:bg-lagoon-50; }
+  .btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
+
+  .icon-btn {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors
+           hover:bg-lagoon-50 hover:text-lagoon-800;
+  }
+
+  .nav-link { @apply whitespace-nowrap rounded-lg px-2 py-2 hover:bg-lagoon-50 sm:px-3; }
+  .link { @apply font-semibold text-lagoon-700 underline decoration-lagoon-300 underline-offset-2 hover:decoration-lagoon-700; }
+  .card { @apply rounded-xl bg-white shadow-sm ring-1 ring-lagoon-900/5; }
+  .label { @apply mb-1 block text-sm font-semibold text-lagoon-900; }
+  .chip {
+    @apply inline-block cursor-pointer select-none rounded-full border border-lagoon-200 bg-white px-3 py-1 text-sm text-lagoon-900
+           transition-colors hover:border-lagoon-500 peer-checked:border-lagoon-700 peer-checked:bg-lagoon-700
+           peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2
+           peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lagoon-600;
+  }
+
+  .skeleton { @apply animate-pulse rounded-xl bg-lagoon-100 motion-reduce:animate-none; }
+
+  .prose-trip {
+    @apply prose prose-slate max-w-prose prose-headings:text-lagoon-900 prose-a:text-lagoon-700;
+
+    & > :first-child { @apply mt-0; }
+    & > :last-child { @apply mb-0; }
+  }
+}
+
+/* Kaminari's markup lives in a gem, where Tailwind does not look, so keep this out of the layers it prunes. */
+.pagination {
+  @apply mt-6 flex flex-wrap items-center justify-center gap-1 text-sm;
+
+  & a { @apply rounded-lg px-3 py-1.5 font-semibold text-lagoon-700 hover:bg-lagoon-100; }
+  & .current { @apply rounded-lg bg-lagoon-700 px-3 py-1.5 font-semibold text-white; }
+}
+
+/* Placeholder left where a dragged stop will land */
+.sortable-ghost { opacity: 0.35; }
+
+/* Google Maps info windows */
+.info-window { max-width: 14rem; font-size: 0.875rem; }
+.info-window strong { display: block; }
+
+/* The place autocomplete list belongs above the search card */
+.pac-container { border-radius: 0.5rem; z-index: 50; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.15s; }

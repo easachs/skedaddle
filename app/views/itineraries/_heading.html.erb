@@ -1,0 +1,33 @@
+<div class='flex flex-wrap items-start justify-between gap-4' id='heading'>
+  <div>
+    <p class='text-sm font-semibold text-coral-600'><%= countdown(itinerary) %></p>
+    <h1 class='text-4xl'><%= itinerary.city %></h1>
+    <p class='text-slate-600'><%= [itinerary.region, itinerary.country].compact.uniq.without(itinerary.city).join(', ') %></p>
+    <details class='mt-1 print:hidden' data-editing>
+      <summary class='inline-flex items-center gap-1.5 font-semibold text-lagoon-800 hover:underline'>
+        <%= trip_dates(itinerary) %> <%= icon :pencil, class: 'h-4 w-4' %><span class='sr-only'>Change dates</span>
+      </summary>
+      <%= form_with model: itinerary, class: 'mt-2 flex flex-wrap items-end gap-2', data: { controller: 'date', turbo_action: 'replace' } do |form| %>
+        <%= form.date_field :start_date, required: true, aria: { label: 'From' }, data: { date_target: 'start', action: 'change->date#move' } %>
+        <%= form.date_field :end_date, required: true, min: itinerary.start_date, aria: { label: 'To' }, data: { date_target: 'end' } %>
+        <%= form.submit 'Save dates', class: 'btn-secondary' %>
+      <% end %>
+    </details>
+  </div>
+
+  <div class='flex flex-wrap items-center gap-2 print:hidden'>
+    <%= link_to itinerary_path(itinerary, format: :ics), class: 'btn-quiet', data: { turbo: false } do %>
+      <%= icon :calendar, class: 'h-4 w-4' %> Add to calendar
+    <% end %>
+    <% membership = itinerary.memberships.find { |member| member.user_id == current_user.id } %>
+    <% if membership %>
+      <%= button_to 'Leave trip', itinerary_membership_path(itinerary, membership), method: :delete, class: 'btn-quiet',
+                                  form: { data: { turbo_confirm: 'Stop editing this trip?' } } %>
+    <% end %>
+    <% if itinerary.user_id == current_user.id %>
+      <%= render 'itineraries/share', itinerary: itinerary %>
+      <%= button_to 'Delete', itinerary_path(itinerary), method: :delete, class: 'btn text-red-700 hover:bg-red-50',
+                              form: { data: { turbo_confirm: "Delete your trip to #{itinerary.city}, and everything in it?" } } %>
+    <% end %>
+  </div>
+</div>

@@ -1,33 +1,8 @@
-<%= render Core::CarouselComponent.new do %>
-  <%= turbo_frame_tag 'home' do %>
-    <%= tag.div class: 'p-4 h-[85vh] sm:h-[75vh]' do %>
-      <%= tag.h1 'Itineraries', class: 'text-center mb-4' %>
-
-      <% if @itineraries.blank? %>
-        <%= tag.div class: 'text-center p-4' do %>
-          Looks like your travel plans are still up in the air! Click
-          <%= link_to 'here', root_path, class: 'font-bold' %> to craft an itinerary.
-        <% end %>
-      <% end %>
-
-      <%= tag.div class: 'grid h-[65vh] sm:h-[60vh] content-start text-slate-500 overflow-y-auto grid-cols-1 sm:grid-cols-2 gap-4 mb-4' do %>
-        <% @itineraries.each do |itinerary| %>
-          <%= tag.div class: 'contentbox p-2' do %>
-            <%= tag.h5 class: 'text-lg font-semibold truncate' do %>
-              <%= link_to itinerary.city, itinerary_path(itinerary), data: { turbo: false } %>
-            <% end %>
-            <%= tag.p itinerary.country %>
-            <%= tag.div class: 'flex justify-between' do %>
-              <% if itinerary.start_date && itinerary.end_date %>
-                <p class='text-sm'><%= itinerary.start_date %> - <%= itinerary.end_date %></p>
-              <% end %>
-              <p class='text-sm'><%= itinerary.created %></p>
-            <% end %>
-          <% end %>
-        <% end %>
-      <% end %>
-
-      <%= paginate @itineraries %>
-    <% end %>
-  <% end %>
-<% end %>
+<% content_for :title, 'Trips' %>
+<div class='mx-auto max-w-7xl px-4 py-10 sm:px-6'>
+  <div class='mb-6 flex items-center justify-between'>
+    <h1 class='text-3xl'>Your trips</h1>
+    <%= link_to 'Plan a trip', root_path(anchor: 'search'), class: 'btn-primary' %>
+  </div>
+  <%= render 'list', itineraries: @itineraries %>
+</div>
