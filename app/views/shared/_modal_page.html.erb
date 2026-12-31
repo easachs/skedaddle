@@ -1,0 +1,14 @@
+<%# Opens in the dialog from anywhere, and works as a page of its own when visited directly. %>
+<% content_for :title, title %>
+<% content_for :standalone, 'true' %>
+<div class='mx-auto w-full max-w-md px-4 py-12'>
+  <%= turbo_frame_tag 'modal', class: 'block rounded-2xl bg-white shadow-sm' do %>
+    <div class='p-6 sm:p-8'>
+      <h1 class='mb-4 text-2xl'><%= title %></h1>
+      <% flash.each do |_kind, message| %>
+        <p class='mb-4 rounded-lg bg-coral-100 px-3 py-2 text-sm text-coral-700' role='alert'><%= message %></p>
+      <% end %>
+      <%= yield %>
+    </div>
+  <% end %>
+</div>

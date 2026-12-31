@@ -1,0 +1,13 @@
+<%= link_to itinerary_path(trip), data: { turbo_frame: '_top' },
+                                  class: 'card group flex flex-col overflow-hidden transition-shadow hover:shadow-lg' do %>
+  <div class='h-32 overflow-hidden bg-lagoon-300'>
+    <%= image_tag photo, alt: '', loading: 'lazy',
+                         class: 'h-full w-full object-cover transition-transform duration-300 group-hover:scale-105' if photo %>
+  </div>
+  <div class='p-4'>
+    <h3 class='truncate text-lg'><%= trip.city %></h3>
+    <p class='truncate text-sm text-slate-500'><%= [trip.region, trip.country].compact.uniq.without(trip.city).join(', ') %></p>
+    <p class='mt-2 text-sm text-lagoon-900'><%= helpers.trip_dates(trip) %></p>
+    <p class='text-sm font-semibold text-coral-600'><%= helpers.countdown(trip) %></p>
+  </div>
+<% end %>

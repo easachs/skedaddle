@@ -1,0 +1,10 @@
+<%# Asks the AI to write something, showing what it will cost. Locals: itinerary, kind, label, style %>
+<% if current_user.credit_left? %>
+  <%= button_to label, itinerary_summaries_path(itinerary, kind:), class: local_assigns.fetch(:style, 'btn-primary') %>
+  <% unless current_user.subscribed? %>
+    <p class='mt-1.5 text-xs text-slate-500'>Uses 1 of your <%= pluralize(current_user.credit, 'credit') %></p>
+  <% end %>
+<% else %>
+  <p class='text-sm'>You're out of credit. Top up or subscribe to keep planning with AI.</p>
+  <%= render 'shared/top_up' %>
+<% end %>

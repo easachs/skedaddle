@@ -3,8 +3,6 @@
 require 'rails_helper'
 
 RSpec.describe 'Stripe', type: :request do
-  include Devise::Test::IntegrationHelpers
-
   let(:secret) { 'whsec_test_secret' }
   let(:user) { create(:user, credit: 1) }
 
@@ -98,6 +96,25 @@ RSpec.describe 'Stripe', type: :request do
       post checkout_path(mode: 'setup')
 
       expect(Stripe::Checkout::Session).to have_received(:create).with(hash_including(mode: 'payment'))
+    end
+  end
+
+  describe 'managing a subscription' do
+    before { sign_in user }
+
+    it 'cancels, and changes its mind' do
+      allow(Stripe::Subscription).to receive(:update)
+      user.update!(subscribed: true, subscription_id: 'sub_1')
+
+      post cancel_path
+      expect(user.reload).to be_canceled
+      post resub_path
+      expect(user.reload).not_to be_canceled
+    end
+
+    it 'says so when there is nothing to cancel' do
+      post cancel_path
+      expect(flash[:error]).to include('could not cancel')
     end
   end
 end

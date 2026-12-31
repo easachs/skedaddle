@@ -1,0 +1,33 @@
+<li class='card flex items-start gap-2 p-3' id='<%= dom_id(stop) %>' data-stop-id='<%= stop.id %>'>
+  <span class='mt-0.5 cursor-grab touch-none text-slate-400 active:cursor-grabbing print:hidden' data-handle title='Drag to move'><%= icon :grip %></span>
+
+  <div class='min-w-0 flex-1'>
+    <p class='flex flex-wrap items-baseline gap-x-2'>
+      <% if stop.starts_at %><time class='text-sm font-semibold tabular-nums text-lagoon-700'><%= stop.starts_at.strftime('%-l:%M %p') %></time><% end %>
+      <% if stop.place&.mappable? %>
+        <button type='button' class='text-left font-semibold text-lagoon-900 hover:underline' data-action='map#show' data-map-place-param='<%= stop.place_id %>'><%= stop.name %></button>
+      <% else %>
+        <%= link_to stop.name, maps_search_url(stop.name, stop.place&.address || itinerary.search), target: '_blank', rel: 'noopener', class: 'font-semibold text-lagoon-900 hover:underline' %>
+      <% end %>
+      <% if stop.place %><span class='text-sm text-slate-500'><%= stop.place.label %></span><% end %>
+    </p>
+    <% if stop.note.present? %><p class='mt-0.5 whitespace-pre-line break-words text-sm text-slate-600'><%= stop.note %></p><% end %>
+
+    <details class='mt-1 print:hidden' data-editing>
+      <summary class='text-sm font-semibold text-lagoon-700 hover:underline'>Edit<span class='sr-only'> <%= stop.name %></span></summary>
+      <%= form_with url: itinerary_stop_path(itinerary, stop), method: :patch, class: 'mt-2 grid gap-2 sm:grid-cols-2' do |form| %>
+        <% unless stop.place %>
+          <%= form.text_field 'stop[title]', id: "title_#{stop.id}", value: stop.title, required: true, class: 'sm:col-span-2', aria: { label: 'Name' } %>
+        <% end %>
+        <%= form.time_field 'stop[starts_at]', id: "time_#{stop.id}", value: stop.starts_at&.strftime('%H:%M'), aria: { label: 'Time' } %>
+        <%= form.select 'stop[day]', (1..itinerary.length).map { |day| ["Day #{day}", day] }, { selected: stop.day }, id: "day_of_#{stop.id}", aria: { label: 'Day' } %>
+        <%= form.text_area 'stop[note]', id: "note_#{stop.id}", value: stop.note, rows: 2, placeholder: 'Notes, booking numbers, what to order…', class: 'sm:col-span-2', aria: { label: 'Note' } %>
+        <%= form.submit 'Save', name: nil, class: 'btn-secondary justify-self-start' %>
+      <% end %>
+    </details>
+  </div>
+
+  <%= button_to itinerary_stop_path(itinerary, stop), method: :delete, class: 'icon-btn', form_class: 'print:hidden', aria: { label: "Remove #{stop.name} from day #{stop.day}" } do %>
+    <%= icon :close, class: 'h-4 w-4' %>
+  <% end %>
+</li>

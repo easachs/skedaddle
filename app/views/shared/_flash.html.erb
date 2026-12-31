@@ -1,0 +1,8 @@
+<% flash.each do |kind, message| %>
+  <% next unless message.is_a?(String) && message.present? %>
+  <p class='flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-lg <%= kind == 'notice' ? 'bg-lagoon-800' : 'bg-coral-700' %>'
+     data-controller='toast'>
+    <%= message %>
+    <button type='button' data-action='toast#dismiss' aria-label='Dismiss'><%= icon :close, class: 'h-4 w-4' %></button>
+  </p>
+<% end %>

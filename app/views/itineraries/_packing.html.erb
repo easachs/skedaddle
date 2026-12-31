@@ -1,0 +1,31 @@
+<% items = itinerary.packing_items %>
+<div class='flex flex-wrap items-center justify-between gap-2'>
+  <h2 class='text-xl'>Packing list</h2>
+  <p class='text-sm text-slate-500'><%= "#{items.count(&:packed?)} of #{items.size} packed" if items.any? %></p>
+</div>
+
+<ul class='card mt-3 divide-y divide-lagoon-100 <%= 'hidden' if items.empty? %>'>
+  <% items.each do |item| %>
+    <li class='flex items-center gap-3 px-4 py-2' id='<%= dom_id(item) %>'>
+      <%= form_with url: itinerary_packing_item_path(itinerary, item), method: :patch, class: 'flex-1', data: { controller: 'autosubmit' } do |form| %>
+        <label class='flex items-center gap-3'>
+          <%= form.check_box 'packing_item[packed]', { checked: item.packed?, id: nil, class: 'peer h-5 w-5 rounded border-lagoon-300 text-lagoon-700', data: { action: 'autosubmit#submit' } }, '1', '0' %>
+          <span class='peer-checked:text-slate-400 peer-checked:line-through'><%= item.content %></span>
+        </label>
+      <% end %>
+      <%= button_to itinerary_packing_item_path(itinerary, item), method: :delete, class: 'icon-btn', form_class: 'print:hidden', aria: { label: "Remove #{item.content}" } do %>
+        <%= icon :close, class: 'h-4 w-4' %>
+      <% end %>
+    </li>
+  <% end %>
+</ul>
+
+<div class='mt-3 flex flex-wrap gap-2 print:hidden'>
+  <%= form_with url: itinerary_packing_items_path(itinerary), id: 'add_packing_item', class: 'flex flex-1 gap-2', data: { editing: true } do |form| %>
+    <%= form.text_field 'packing_item[content]', id: 'new_packing_item', required: true, maxlength: 100, size: nil, autocomplete: 'off', placeholder: 'Add something', class: 'min-w-0 flex-1', aria: { label: 'Add to packing list' } %>
+    <%= form.submit 'Add', name: nil, class: 'btn-secondary' %>
+  <% end %>
+  <% if PackingItem.suggestions_for(itinerary).any? %>
+    <%= button_to 'Suggest things to bring', itinerary_packing_items_path(itinerary, suggest: true), class: 'btn-quiet' %>
+  <% end %>
+</div>

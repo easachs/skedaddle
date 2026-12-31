@@ -1,12 +1,6 @@
-<%= tag.div class: 'p-4 text-center' do %>
-  <%= tag.h1 '404 Uncharted Territory' %>
-  <%= tag.br %>
-  <%= tag.p "Oops! Looks like you've ventured off the map." %>
-  <%= tag.br %>
-  <%= tag.p "The page you're looking for might have taken a detour or it's exploring unknown territories." %>
-  <%= tag.br %>
-  <%= tag.p do %>
-    Click to <%= link_to 'return home', root_path, class: 'font-bold' %> or take a step
-    <%= link_to 'back', :back, class: 'font-bold' %> and let's plot a new course to your next adventure.
-  <% end %>
-<% end %>
+<% content_for :title, '404 Uncharted Territory' %>
+<div class='mx-auto max-w-xl px-4 py-24 text-center'>
+  <h1 class='text-4xl'>404 Uncharted Territory</h1>
+  <p class='mt-4'>Oops! Looks like you've ventured off the map. The page you're looking for might have taken a detour.</p>
+  <p class='mt-8'><%= link_to 'Head home', root_path, class: 'btn-primary' %></p>
+</div>

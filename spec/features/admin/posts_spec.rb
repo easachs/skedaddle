@@ -4,9 +4,9 @@ require 'rails_helper'
 
 RSpec.describe 'Active Admin Posts' do
   before do
-    mock_google_oauth2
     Post.create(city: 'Denver')
-    nav_to_admin
+    sign_in create(:user, admin: true)
+    visit admin_root_path
     click_on('Posts')
   end
 

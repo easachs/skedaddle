@@ -1,0 +1,55 @@
+<% plan = itinerary.plan %>
+<section class='card mb-6 p-5 print:hidden' id='planner'>
+  <% if plan&.writing? %>
+    <p class='font-semibold text-lagoon-900' role='status'>Drafting your days…</p>
+    <div class='skeleton mt-3 h-4 w-3/4'></div>
+    <div class='skeleton mt-2 h-4 w-1/2'></div>
+  <% else %>
+    <% if plan&.response.present? %>
+      <div class='prose-trip max-h-96 overflow-y-auto text-sm'><%= sanitize plan.response %></div>
+    <% else %>
+      <h2 class='text-lg'>Not sure where to start?</h2>
+      <p class='mt-1 text-slate-600'>The AI can spread your saved places over your days, favorites first. Then move things around however you like.</p>
+    <% end %>
+    <% if plan && !plan.ready? %>
+      <p class='mt-2 text-sm font-semibold text-coral-700' role='alert'>That draft didn't work out, so no credit was used.</p>
+    <% end %>
+    <div class='mt-4'>
+      <%= render 'itineraries/write_button', itinerary:, kind: 'plan', label: plan&.response.present? ? 'Redraft my days' : 'Draft my days',
+                                             style: plan&.response.present? ? 'btn-quiet' : 'btn-primary' %>
+      <% if itinerary.stops.any?(&:generated?) %>
+        <p class='mt-1.5 text-xs text-slate-500'>Redrafting only replaces suggestions you haven't edited.</p>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<datalist id='saved_places'>
+  <% itinerary.places.destinations.order(:name).pluck(:name).each do |name| %><option value='<%= name %>'></option><% end %>
+</datalist>
+
+<% stops = itinerary.stops.group_by(&:day) %>
+<ol class='space-y-8'>
+  <% (1..itinerary.length).each do |day| %>
+    <li id='day_<%= day %>' class='break-inside-avoid'>
+      <h2 class='flex items-baseline gap-2 text-xl'>
+        <span style='color: <%= day_color(day) %>'>Day <%= day %></span>
+        <span class='text-sm font-medium tracking-normal text-slate-500'><%= itinerary.date_of(day).strftime('%A, %B %-d') %></span>
+      </h2>
+
+      <%# Always rendered, so there is somewhere to drop a stop on an empty day %>
+      <ol class='mt-3 min-h-6 space-y-2' data-controller='sortable' data-sortable-day-value='<%= day %>'
+          data-sortable-url-value='<%= itinerary_schedule_path(itinerary) %>'>
+        <%= render partial: 'stops/stop', collection: stops.fetch(day, []), locals: { itinerary: } %>
+      </ol>
+
+      <%= form_with url: itinerary_stops_path(itinerary), id: "add_to_day_#{day}", class: 'mt-2 flex gap-2 print:hidden', data: { editing: true } do |form| %>
+        <%= form.hidden_field 'stop[day]', value: day, id: nil %>
+        <%= form.text_field 'stop[title]', id: "new_stop_#{day}", required: true, autocomplete: 'off', list: 'saved_places',
+                                           placeholder: 'Add a saved place, or anything else', class: 'min-w-0 flex-1 !bg-transparent',
+                                           aria: { label: "Add to day #{day}" } %>
+        <%= form.button name: nil, class: 'btn-quiet', aria: { label: "Add to day #{day}" } do %><%= icon :plus, class: 'h-4 w-4' %> Add<% end %>
+      <% end %>
+    </li>
+  <% end %>
+</ol>

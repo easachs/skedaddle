@@ -1,60 +1,40 @@
-<%= render Core::CarouselComponent.new do %>
-  <%= turbo_frame_tag 'home' do %>
-    <div class='p-4 text-center'>
-      <h1 class='text-3xl font-bold mb-4'>Account</h1>
-      <% if current_user.uid.blank? %>
-        <%= form_for(resource, as: resource_name, url: registration_path(resource_name), html: { method: :put }) do |form| %>
-          <div class='mb-2'>
-            <%= render 'devise/shared/error_messages', resource: %>
-          </div>
+<%= render layout: 'shared/modal_page', locals: { title: 'Account' } do %>
+  <p class='text-slate-600'><%= current_user.username %> · <%= current_user.email %></p>
 
-          <div>
-            <%= form.password_field   :current_password,
-                                      placeholder: 'Current password',
-                                      class: 'w-full sm:w-2/3 h-8 mb-2 rounded',
-                                      autocomplete: 'current-password',
-                                      required: true %>
-          </div>
-          <div>
-            <%= form.password_field   :password,
-                                      placeholder: 'New password',
-                                      class: 'w-full sm:w-2/3 h-8 mb-2 rounded',
-                                      autocomplete: 'new-password' %>
-          </div>
-          <div>
-            <%= form.password_field   :password_confirmation,
-                                      placeholder: 'New password confirmation',
-                                      class: 'w-full sm:w-2/3 h-8 mb-2 rounded',
-                                      autocomplete: 'new-password' %>
-          </div>
-
-          <div>
-            <%= form.submit 'Update', class: 'btn mt-4' %>
-          </div>
-        <% end %>
-      <% end %>
-
-      <% if current_user.subscribed? && !current_user.canceled? %>
-        <%= tag.div class: 'justify-center m-4' do %>
-          <%= button_to 'Unsubscribe', cancel_path,
-                                     class: 'btn red-btn', data: { turbo: false } %>
-        <% end %>
-      <% elsif current_user.subscribed? && current_user.canceled? %>
-        <%= tag.div class: 'justify-center m-4' do %>
-          <%= tag.p "Your subscription's been canceled, but your journey isn't over yet!" %>
-          <%= tag.p 'You still have full access until the end of the billing period.' %>
-          <%= tag.p 'Safe travels!' %>
-          <%= button_to 'Resume Subscription', resub_path,
-                        class: 'btn text-nowrap mt-4', data: { turbo: false } %>
-        <% end %>
+  <div class='mt-6 rounded-xl bg-lagoon-50 p-4'>
+    <% if current_user.subscribed? %>
+      <p class='font-semibold text-lagoon-900'>You're subscribed, with unlimited planning.</p>
+      <% if current_user.canceled? %>
+        <p class='mt-1 text-sm'>Your subscription has been canceled. You have full access until the end of the billing period.</p>
+        <%= button_to 'Resume subscription', resub_path, class: 'btn-secondary mt-3' %>
       <% else %>
-        <%= tag.div class: 'flex gap-4 justify-center m-4' do %>
-          <%= button_to '+10 Credit', checkout_path(mode: 'payment'),
-                                      class: 'btn text-nowrap mb-2 sm:mb-0', data: { turbo: false } %>
-          <%= button_to 'Subscribe', checkout_path(mode: 'subscription'),
-                                     class: 'btn', data: { turbo: false } %>
-        <% end %>
+        <%= button_to 'Unsubscribe', cancel_path, class: 'btn-quiet mt-3',
+                                     form: { data: { turbo_confirm: 'Cancel your subscription?' } } %>
       <% end %>
-    </div>
+    <% else %>
+      <p class='font-semibold text-lagoon-900'><%= pluralize(current_user.credit, 'credit') %> left</p>
+      <p class='mt-1 text-sm'>Each guide or plan the AI writes uses one.</p>
+      <%= render 'shared/top_up' %>
+    <% end %>
+  </div>
+
+  <% if current_user.uid.blank? %>
+    <h2 class='mt-8 text-lg'>Change your password</h2>
+    <%= form_for resource, as: resource_name, url: registration_path(resource_name), html: { method: :put, class: 'mt-3 space-y-4' } do |form| %>
+      <%= render 'devise/shared/error_messages', resource: %>
+      <div>
+        <%= form.label :current_password, class: 'label' %>
+        <%= form.password_field :current_password, autocomplete: 'current-password', required: true, class: 'w-full' %>
+      </div>
+      <div>
+        <%= form.label :password, 'New password', class: 'label' %>
+        <%= form.password_field :password, autocomplete: 'new-password', class: 'w-full' %>
+      </div>
+      <div>
+        <%= form.label :password_confirmation, 'Confirm new password', class: 'label' %>
+        <%= form.password_field :password_confirmation, autocomplete: 'new-password', class: 'w-full' %>
+      </div>
+      <%= form.submit 'Update password', class: 'btn-secondary' %>
+    <% end %>
   <% end %>
 <% end %>

@@ -1,0 +1,9 @@
+<footer class='mt-16 bg-lagoon-900 text-lagoon-100 print:hidden'>
+  <div class='mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm sm:px-6'>
+    <p><b class='text-base text-white'>skedaddle</b><br>explore more, plan less</p>
+    <p class='flex gap-4 font-semibold'>
+      <%= link_to 'Discover', posts_path, class: 'hover:underline' %>
+      <%= link_to 'Contact', contact_path, class: 'hover:underline', data: { turbo_frame: 'modal' } %>
+    </p>
+  </div>
+</footer>

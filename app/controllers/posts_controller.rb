@@ -2,13 +2,10 @@
 
 class PostsController < ApplicationController
   def index
-    @posts = Post.published
-                 .order(created_at: :desc)
-                 .page(params[:page])
-                 .per(12)
+    @posts = Post.published.recent.page(params[:page]).per(8)
   end
 
   def show
-    @post = Post.published.find(params[:id])
+    @post = Post.published.includes(comments: :user).find(params[:id])
   end
 end

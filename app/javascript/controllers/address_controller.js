@@ -1,27 +1,22 @@
-import { Controller } from "@hotwired/stimulus";
+import { Controller } from "@hotwired/stimulus"
+import { loadGoogleMaps } from "lib/google_maps"
 
+// Suggests destinations as you type. Without Google Maps it is still a perfectly good text field.
 export default class extends Controller {
-  connect() {
-    if (typeof google !== "undefined") {
-      this.autocomplete();
-    }
-  }
-  
-  autocomplete() {
-    const input = this.element;
-    const autocomplete = new google.maps.places.Autocomplete(input,{
-      types: ['political'],
-      fields: ['formatted_address']
-    });
+  async load() {
+    if (this.autocomplete) return
 
-    autocomplete.addListener('place_changed', () => {
-      autocomplete.getPlace();
-    });
+    this.autocomplete = true
+    const maps = await loadGoogleMaps().catch(() => null)
+    if (!maps) return
+
+    const { Autocomplete } = await maps.importLibrary("places")
+    new Autocomplete(this.element, { types: ["(regions)"], fields: ["formatted_address"] })
   }
 
+  // Enter picks a suggestion when the list is open, and only submits when it is not.
   keydown(event) {
-    if (event.key == 'Enter') {
-      event.preventDefault();
-    }
+    const open = [...document.querySelectorAll(".pac-container")].some((list) => list.offsetParent !== null)
+    if (event.key === "Enter" && open) event.preventDefault()
   }
 }

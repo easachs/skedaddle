@@ -3,8 +3,6 @@
 require 'rails_helper'
 
 RSpec.describe 'Rendering saved AI content', type: :request do
-  include Devise::Test::IntegrationHelpers
-
   let(:stored_html) do
     <<~HTML
       <h3>Destination guide</h3>
@@ -17,18 +15,17 @@ RSpec.describe 'Rendering saved AI content', type: :request do
     HTML
   end
 
-  it 'sanitizes saved itinerary summaries and plans' do
+  it 'sanitizes saved guides and plans' do
     itinerary = create(:itinerary)
     sign_in itinerary.user
     itinerary.summaries.create!(kind: 'info', response: stored_html)
     itinerary.summaries.create!(kind: 'plan', response: stored_html)
-    allow(WeatherFacade).to receive(:forecast).and_return([])
 
-    get itinerary_path(itinerary)
+    get itinerary_path(itinerary, tab: 'guide')
+    expect_sanitized_content('#info .prose-trip')
 
-    expect(response).to have_http_status(:ok)
-    expect_sanitized_content('#info .gpt')
-    expect_sanitized_content('#plan .gpt')
+    get itinerary_path(itinerary, tab: 'plan')
+    expect_sanitized_content('#planner .prose-trip')
   end
 
   it 'sanitizes destination posts on public pages' do
@@ -37,7 +34,7 @@ RSpec.describe 'Rendering saved AI content', type: :request do
     get post_path(post)
 
     expect(response).to have_http_status(:ok)
-    expect_sanitized_content('.gpt')
+    expect_sanitized_content('.prose-trip')
   end
 
   it 'sanitizes destination posts in ActiveAdmin' do

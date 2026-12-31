@@ -1,0 +1,17 @@
+<%= turbo_frame_tag 'posts' do %>
+  <% if posts.any? %>
+    <ul class='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+      <% posts.each do |post| %>
+        <li>
+          <%= link_to post, class: 'card block p-5 transition-shadow hover:shadow-lg', data: { turbo_frame: '_top' } do %>
+            <h3 class='truncate text-lg'><%= post.city %></h3>
+            <p class='text-sm text-slate-500'><%= post.country %></p>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <%= paginate posts, params: { controller: '/posts', action: 'index' } %>
+  <% else %>
+    <p class='card p-6 text-slate-600'>There's nothing here yet. Check back later.</p>
+  <% end %>
+<% end %>

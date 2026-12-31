@@ -1,0 +1,37 @@
+<%= turbo_frame_tag 'forecast', src: forecast_path(search: itinerary.search), class: 'mb-6 block', data: { turbo_permanent: true } do %>
+  <div class='skeleton h-24'></div>
+<% end %>
+
+<% info = itinerary.info %>
+<section class='card p-5' id='info'>
+  <% if info&.writing? %>
+    <p class='font-semibold text-lagoon-900' role='status'>Writing your guide to <%= itinerary.city %>…</p>
+    <% 3.times do %><div class='skeleton mt-3 h-4'></div><% end %>
+  <% elsif info&.response.present? %>
+    <div class='prose-trip'><%= sanitize info.response %></div>
+  <% else %>
+    <h2 class='text-lg'>A quick guide to <%= itinerary.city %></h2>
+    <p class='mb-4 mt-1 text-slate-600'>History, culture, activities and food, so you know what you're walking into.</p>
+    <% if info %><p class='mb-3 text-sm font-semibold text-coral-700' role='alert'>That one didn't work out, so no credit was used.</p><% end %>
+    <%= render 'itineraries/write_button', itinerary:, kind: 'info', label: 'Write my guide' %>
+  <% end %>
+</section>
+
+<% essentials = itinerary.places.where(group: %w[airports hospitals]).group_by(&:group) %>
+<% if essentials.any? %>
+  <section class='mt-6 grid gap-4 sm:grid-cols-2'>
+    <% essentials.sort.each do |group, places| %>
+      <div class='card p-5' id='<%= group %>'>
+        <h2 class='text-lg'><%= group.titleize %></h2>
+        <ul class='mt-2 space-y-3 text-sm'>
+          <% places.each do |place| %>
+            <li>
+              <%= link_to place.name, maps_search_url(place.name, place.address), target: '_blank', rel: 'noopener', class: 'font-semibold text-lagoon-900 hover:underline' %>
+              <p class='text-slate-500'><%= place.address %></p>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </section>
+<% end %>

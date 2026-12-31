@@ -1,23 +1,21 @@
 # frozen_string_literal: true
 
 class CommentsController < ApplicationController
-  before_action :set_post
   before_action :authenticate_user!
+  before_action :set_post
 
   def create
-    @comment = @post.comments.build(comment_params.merge(user: current_user))
-    @comment.save ? redirect_to(@post) : redirect_with_message(path: @post)
+    comment = @post.comments.build(params.require(:comment).permit(:content))
+    comment.user = current_user
+    comment.save ? redirect_to(@post, status: :see_other) : redirect_with_message(path: @post)
   end
 
   def destroy
-    @comment = @post.comments.find(params[:id])
-    @comment.destroy if @comment.user == current_user
-    redirect_to @post
+    @post.comments.find_by!(id: params[:id], user: current_user).destroy!
+    redirect_to @post, status: :see_other
   end
 
   private
 
   def set_post = @post = Post.published.find(params[:post_id])
-
-  def comment_params = params.require(:comment).permit(:content)
 end

@@ -1,15 +1,20 @@
-import { Controller } from "@hotwired/stimulus";
+import { Controller } from "@hotwired/stimulus"
 
+// Keeps the end of a trip on or after its start, moving it along so the trip stays the same length.
 export default class extends Controller {
-  static targets = ["start", "end"];
+  static targets = ["start", "end"]
 
-  updateEndDate() {
-    const formattedDate = this.startTarget.value;
+  connect() {
+    this.previous = this.startTarget.valueAsDate
+  }
 
-    this.endTarget.min = formattedDate;
+  move() {
+    const start = this.startTarget.valueAsDate
+    if (!start) return
 
-    if (new Date(this.endTarget.value) < new Date(formattedDate)) {
-      this.endTarget.value = formattedDate;
-    }
+    const end = this.endTarget.valueAsDate
+    if (this.previous && end) this.endTarget.valueAsDate = new Date(end.getTime() + (start - this.previous))
+    this.endTarget.min = this.startTarget.value
+    this.previous = start
   }
 }

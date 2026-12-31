@@ -1,0 +1,68 @@
+<article class='card flex flex-col overflow-hidden' id='<%= dom_id(place) if place.persisted? %>'>
+  <% if place.thumbnail.present? %>
+    <%= image_tag place.thumbnail, alt: '', loading: 'lazy', class: 'h-36 w-full bg-lagoon-100 object-cover' %>
+  <% end %>
+
+  <div class='flex flex-1 flex-col gap-1 p-4 text-sm'>
+    <div class='flex items-start justify-between gap-2'>
+      <h3 class='text-base leading-snug'>
+        <%= link_to place.name, link, target: '_blank', rel: 'noopener', class: 'hover:underline' %>
+      </h3>
+      <% if itinerary %>
+        <%= button_to itinerary_place_path(itinerary, place), method: :patch,
+                      params: { place: { favorited: !place.favorited? } },
+                      class: "icon-btn -mr-2 -mt-1 #{'!text-coral-500' if place.favorited?}",
+                      aria: { label: "#{place.favorited? ? 'Unfavorite' : 'Favorite'} #{place.name}",
+                              pressed: place.favorited? } do %>
+          <%= helpers.icon :star, filled: place.favorited? %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if place.rating.to_f.positive? %>
+      <p class='font-semibold text-lagoon-800'><%= place.rating %> <span class='font-normal text-slate-500'>out of 5</span></p>
+    <% end %>
+    <p class='text-slate-600'><%= details %></p>
+    <p class='text-slate-500'><%= place.address %></p>
+    <% if place.phone.present? %>
+      <p><%= link_to place.phone, "tel:#{place.phone.gsub(/[^+\d]/, '')}", class: 'text-lagoon-700 hover:underline' %></p>
+    <% end %>
+
+    <% if place.description.present? || place.directions.present? %>
+      <details class='text-slate-600'>
+        <summary class='font-semibold text-lagoon-700 hover:underline'>About this place</summary>
+        <p class='mt-1'><%= truncate(place.description, length: 600, separator: ' ') %></p>
+        <% if place.directions.present? %>
+          <p class='mt-2'><b>Getting there:</b> <%= truncate(place.directions, length: 400, separator: ' ') %></p>
+        <% end %>
+      </details>
+    <% end %>
+
+    <% if itinerary %>
+      <div class='mt-auto flex items-center justify-between gap-2 pt-3'>
+        <% if day %>
+          <p class='flex items-center gap-2 font-semibold' style='color: <%= helpers.day_color(day) %>'>On day <%= day %></p>
+        <% else %>
+          <%= form_with url: itinerary_stops_path(itinerary), data: { controller: 'autosubmit' } do |form| %>
+            <%= form.hidden_field 'stop[place_id]', value: place.id, id: nil %>
+            <%= form.select 'stop[day]', (1..itinerary.length).map { |number| ["Day #{number}", number] },
+                            { prompt: 'Add to a day' },
+                            id: "schedule_#{place.id}", class: '!py-1.5', aria: { label: "Add #{place.name} to a day" },
+                            data: { action: 'autosubmit#submit' } %>
+          <% end %>
+        <% end %>
+        <div class='flex'>
+          <% if place.mappable? %>
+            <button type='button' class='btn !px-2 text-lagoon-700 hover:bg-lagoon-50' data-action='map#show'
+                    data-map-place-param='<%= place.id %>'>Map</button>
+          <% end %>
+          <%= button_to itinerary_place_path(itinerary, place), method: :delete, class: 'icon-btn',
+                        aria: { label: "Remove #{place.name}" },
+                        form: { data: { turbo_confirm: "Remove #{place.name} from this trip?" } } do %>
+            <%= helpers.icon :close, class: 'h-4 w-4' %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</article>

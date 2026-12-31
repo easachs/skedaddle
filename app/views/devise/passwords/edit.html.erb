@@ -1,33 +1,15 @@
-<%= render Core::CarouselComponent.new do %>
-  <%= turbo_frame_tag 'home' do %>
-    <div class='p-4 text-center'>
-      <%= form_for(resource, as: resource_name, url: password_path(resource_name), html: { method: :put }) do |form| %>
-        <div class='m-2 error'><%= render 'devise/shared/error_messages', resource: %></div>
-
-        <h1 class='text-3xl font-bold mb-4'>Reset password</h1>
-        <div>
-          <%= form.password_field   :password,
-                                    placeholder: 'New password',
-                                    class: 'w-full sm:w-2/3 h-8 mb-2 rounded',
-                                    autocomplete: 'new-password',
-                                    required: true %>
-        </div>
-        <div>
-          <%= form.password_field   :password_confirmation,
-                                    placeholder: 'Confirm new password',
-                                    class: 'w-full sm:w-2/3 h-8 mb-2 rounded',
-                                    autocomplete: 'new-password',
-                                    required: true %>
-        </div>
-
-          <%= form.hidden_field :reset_password_token %>
-        <div>
-          <%= form.submit 'Confirm', class: 'btn mt-4', data: { turbo: false } %>
-        </div>
-      <% end %>
-      <div class='m-2'>
-        <%= render 'devise/shared/links' %>
-      </div>
+<%= render layout: 'shared/modal_page', locals: { title: 'Reset password' } do %>
+  <%= form_for resource, as: resource_name, url: password_path(resource_name), html: { method: :put, class: 'space-y-4' } do |form| %>
+    <%= render 'devise/shared/error_messages', resource: %>
+    <%= form.hidden_field :reset_password_token %>
+    <div>
+      <%= form.label :password, 'New password', class: 'label' %>
+      <%= form.password_field :password, autocomplete: 'new-password', required: true, class: 'w-full' %>
     </div>
+    <div>
+      <%= form.label :password_confirmation, 'Confirm new password', class: 'label' %>
+      <%= form.password_field :password_confirmation, autocomplete: 'new-password', required: true, class: 'w-full' %>
+    </div>
+    <%= form.submit 'Save password', class: 'btn-primary w-full' %>
   <% end %>
 <% end %>

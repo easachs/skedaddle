@@ -1,0 +1,33 @@
+<section class='scroll-mt-20 pt-10'>
+  <div class='flex flex-wrap items-end justify-between gap-4'>
+    <div>
+      <h2 class='text-3xl'><%= itinerary.city %></h2>
+      <p class='text-slate-600'><%= [itinerary.region, itinerary.country].compact.uniq.without(itinerary.city).join(', ') %> · <%= trip_dates(itinerary) %></p>
+    </div>
+    <% if current_user %>
+      <%= button_to 'Save this trip', itineraries_path, params: search.to_params, class: 'btn-primary px-6 py-3 text-base',
+                                                        form: { data: { turbo_frame: '_top' } },
+                                                        data: { turbo_submits_with: 'Saving…' } %>
+    <% else %>
+      <p class='text-sm text-slate-600'>
+        <%= link_to 'Sign in', new_user_session_path, class: 'link', data: { turbo_frame: 'modal' } %> or
+        <%= link_to 'sign up', new_user_registration_path, class: 'link', data: { turbo_frame: 'modal' } %>
+        to save this trip and plan your days.
+      </p>
+    <% end %>
+  </div>
+
+  <%= turbo_frame_tag 'forecast', src: forecast_path(search: search.search), class: 'mt-6 block min-h-24' do %>
+    <div class='skeleton h-24'></div>
+  <% end %>
+
+  <% (search.interests + PlaceFinder::ESSENTIALS).each do |kind| %>
+    <%= turbo_frame_tag "suggestions_#{kind.parameterize}", src: suggestion_path(kind, search.to_params.except('interests')),
+                                                            loading: 'lazy', class: 'mt-8 block' do %>
+      <h3 class='mb-3 text-xl'><%= kind.titleize %></h3>
+      <div class='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+        <% 4.times do %><div class='skeleton h-56'></div><% end %>
+      </div>
+    <% end %>
+  <% end %>
+</section>

@@ -1,0 +1,55 @@
+<% content_for :title, "#{@itinerary.city} trip" %>
+<% content_for :head do %><meta name='robots' content='noindex'><% end %>
+<%= turbo_stream_from @itinerary %>
+
+<div class='mx-auto max-w-screen-2xl px-4 py-6 sm:px-6' data-controller='map'
+     data-map-center-value='<%= { lat: @itinerary.lat, lng: @itinerary.lon }.to_json %>'
+     data-map-pins-value='<%= map_pins(@itinerary).to_json %>'>
+  <div class='flex flex-wrap items-end justify-between gap-4'>
+    <div>
+      <p class='text-sm font-semibold text-coral-600'><%= @itinerary.user.username %> is sharing a trip</p>
+      <h1 class='text-4xl'><%= @itinerary.city %></h1>
+      <p class='text-slate-600'><%= trip_dates(@itinerary) %></p>
+    </div>
+    <div class='flex flex-wrap gap-2 print:hidden'>
+      <% if current_user %>
+        <%= button_to 'Join and edit', join_shared_trip_path(@itinerary.share_token), class: 'btn-primary' if @itinerary.open_to_editors? %>
+        <%= button_to 'Copy to my trips', copy_shared_trip_path(@itinerary.share_token), class: 'btn-quiet' %>
+      <% else %>
+        <%= link_to @itinerary.open_to_editors? ? 'Sign in to join or copy' : 'Sign in to copy', new_user_session_path, class: 'btn-primary', data: { turbo_frame: 'modal' } %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class='mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,40%)] print:block'>
+    <ol class='space-y-8 max-lg:order-2'>
+      <% stops = @itinerary.stops.includes(:place).group_by(&:day) %>
+      <% (1..@itinerary.length).each do |day| %>
+        <li>
+          <h2 class='flex items-baseline gap-2 text-xl'>
+            <span style='color: <%= day_color(day) %>'>Day <%= day %></span>
+            <span class='text-sm font-medium tracking-normal text-slate-500'><%= @itinerary.date_of(day).strftime('%A, %B %-d') %></span>
+          </h2>
+          <% if stops[day] %>
+            <ol class='mt-3 space-y-2'>
+              <% stops[day].each do |stop| %>
+                <li class='card p-3'>
+                  <p>
+                    <% if stop.starts_at %><time class='mr-2 text-sm font-semibold tabular-nums text-lagoon-700'><%= stop.starts_at.strftime('%-l:%M %p') %></time><% end %>
+                    <b class='text-lagoon-900'><%= stop.name %></b>
+                  </p>
+                  <% if stop.note.present? %><p class='mt-0.5 whitespace-pre-line break-words text-sm text-slate-600'><%= stop.note %></p><% end %>
+                </li>
+              <% end %>
+            </ol>
+          <% else %>
+            <p class='mt-2 text-slate-500'>Nothing planned yet.</p>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+    <aside class='max-lg:order-1 lg:sticky lg:top-20 print:hidden' aria-label='Map'>
+      <div id='map_canvas' class='h-64 overflow-hidden rounded-xl bg-lagoon-100 lg:h-[calc(100vh-7rem)]' data-map-target='canvas' data-turbo-permanent></div>
+    </aside>
+  </div>
+</div>

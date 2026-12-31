@@ -1,9 +1,14 @@
-<%= render Core::ItineraryComponent.new geocode: @geocode,
-                                        items: @items,
-                                        current_user: %>
+<% content_for :title, @search.search %>
+<div class='mx-auto max-w-7xl px-4 py-8 sm:px-6'>
+  <div class='mx-auto max-w-5xl'><%= render SearchFormComponent.new(search: @search) %></div>
 
-<% if params[:prompt].present? %>
-  <% if (!current_user&.subscribed? && current_user&.credit <= 2) %>
-    <%= render Sub::StripePopupComponent.new(current_user:, delay: 1000) %>
+  <%= turbo_frame_tag 'results', class: 'block' do %>
+    <% if @search.valid? %>
+      <%= render 'preview', search: @search, itinerary: @search.itinerary %>
+    <% else %>
+      <p class='mx-auto mt-6 max-w-5xl rounded-xl bg-coral-100 p-4 font-semibold text-coral-700' role='alert'>
+        <%= @search.errors.map(&:message).to_sentence.upcase_first %>
+      </p>
+    <% end %>
   <% end %>
-<% end %>
+</div>
