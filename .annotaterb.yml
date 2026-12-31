@@ -1,0 +1,4 @@
+---
+:position: before
+:hide_limit_column_types: integer,bigint,boolean
+:hide_default_column_types: json,jsonb,hstore

@@ -15,7 +15,7 @@ gem 'omniauth-google-oauth2'
 gem 'omniauth-rails_csrf_protection'
 gem 'pg', '~> 1.1'
 gem 'puma'
-gem 'rails', '~> 7.2.0'
+gem 'rails', '~> 8.0.0'
 gem 'redcarpet'
 gem 'redis'
 gem 'sassc-rails'
@@ -37,7 +37,7 @@ group :development, :test do
 end
 
 group :development do
-  gem 'annotate'
+  gem 'annotaterb'
   gem 'better_errors'
   gem 'binding_of_caller'
   gem 'brakeman'
