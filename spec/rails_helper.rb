@@ -43,11 +43,10 @@ end
 VCR.configure do |config|
   config.cassette_library_dir = 'spec/fixtures/vcr_cassettes'
   config.hook_into :webmock
-  config.filter_sensitive_data('<RAPID_API_KEY>') { ENV.fetch('RAPID_API_KEY', nil) }
-  config.filter_sensitive_data('<YELP_API_KEY>') { ENV.fetch('YELP_API_KEY', nil) }
-  config.filter_sensitive_data('<GOOGLE_MAPS_KEY>') { ENV.fetch('GOOGLE_MAPS_KEY', nil) }
-  config.filter_sensitive_data('<WEATHER_API_KEY>') { ENV.fetch('WEATHER_API_KEY', nil) }
-  config.filter_sensitive_data('<OPENAI_KEY>') { ENV.fetch('OPENAI_KEY', nil) }
-  config.filter_sensitive_data('<STRIPE_SECRET_KEY>') { ENV.fetch('STRIPE_SECRET_KEY', nil) }
+  # Recorded requests have placeholders for keys. Specs need some value there, but not a real one.
+  %w[RAPID_API_KEY YELP_API_KEY GOOGLE_MAPS_KEY WEATHER_API_KEY OPENAI_KEY STRIPE_SECRET_KEY].each do |key|
+    ENV[key] ||= "test_#{key.downcase}"
+    config.filter_sensitive_data("<#{key}>") { ENV.fetch(key) }
+  end
   config.configure_rspec_metadata!
 end
